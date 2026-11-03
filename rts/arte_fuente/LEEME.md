@@ -3,6 +3,11 @@
 Lo que se usó para hacer el arte del cliente 3D (`godot/arte/`), para poder rehacerlo.
 No va en el juego.
 
+`ENCARGO_KIMI.md` es el encargo para el diseñador de arte (Kimi), que se pega entero en
+la conversación con él. Dice cómo tienen que ser las imágenes para que Hi3D las convierta
+en 3D y para pintarlas aquí, cómo es la artillería con sus sirvientes y su tiro, los
+uniformes y la lista de trabajo.
+
 ## cantinera/
 
 - `lamina.webp`: la lámina de referencia (la figura de frente, tres vistas pequeñas, el
