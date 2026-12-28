@@ -942,13 +942,13 @@ En los dos casos, el cliente se conecta a él igual que a uno remoto.
 | Parque de Artillería terminado | 1 de 30, minuto 14,9 | 20 de 30, minuto 12,1 |
 | Con su pieza | 0 de 30 | 19 de 30 (la primera hacia el minuto 13,6) |
 | Dinero en caja, medio (máximo) | 1 739 $ (4 470 $) | 817 $ (4 150 $) |
-| Salitre recogido hasta el minuto 10 | 6 480 | 6 260 |
+| Salitre recogido hasta el minuto 10 | 6 485 | 6 260 |
 | Fin medio del duelo | minuto 15,4 (2 de 15 sin vencedor) | minuto 17,3 (7 de 15 sin vencedor) |
 
-- El 3 % menos de salitre es el tiempo de las obras nuevas: en tres de esos duelos, hasta el minuto 10, cada IA pasó unos 290 segundos-trabajador más en obras, unos 110 más en el agua y unos 360 menos en el salitre.
+- El 3,5 % menos de salitre es el tiempo de las obras nuevas: en tres de esos duelos, hasta el minuto 10, cada IA pasó unos 290 segundos-trabajador más en obras, unos 110 más en el agua y unos 360 menos en el salitre.
 - Contra Normal, Fácil le ganó 1 de los 30 duelos (antes, ninguno) y terminó el parque en 3.
 - En Islas de Chincha (9 duelos: Fácil contra Fácil y contra Normal en los dos puestos), 10 de las 12 IA de Fácil terminan el parque (minuto 13,2) y forman su pieza; antes, ninguna. La caja máxima baja de 2 690–4 055 $ a 945–1 790 $.
-- Los máximos de caja con el plan están en Morro de Arica, el mapa con menos agua para Fácil. En el de 4 150 $ (semilla 2024, Chile), el enemigo destruye el molino hacia el minuto 6 y la maestranza queda a medio levantar, sin trabajador, desde el 7. Como Fácil hace una obra por vez, ya no reconstruye el molino; sin agua, las barracas eligen la cantinera y se quedan paradas con el dinero en caja. No es la reserva de la pieza: está en cero todo ese tiempo. Ver §14, punto 3.
+- Tres de las cuatro cajas más altas con el plan están en Morro de Arica, el mapa donde Fácil junta menos agua (74 de media; antes, 344). En la de 4 150 $ (semilla 2024, Chile), el enemigo destruye el molino hacia el minuto 6 y el trabajador de la maestranza cae poco después: la obra queda a medio levantar. Como Fácil hace una obra por vez, ya no reconstruye el molino. Sin agua, las barracas eligen la cantinera (50 $ y 25 de agua) mientras haya menos de una por cada siete infantes, y se quedan paradas con el dinero en caja. No es la reserva de la pieza: está en cero todo ese tiempo. Ver §14, punto 3.
 
 **Carretas de agua** (`_carretas`)
 - Se forman en el depósito si al menos el 10 % de las casillas pisables del mapa es pampa o salar (`calor_mapa`, calculado en `_preparar`) y el ejército tiene seis o más.
@@ -1265,7 +1265,7 @@ Ordenadas por valor estimado. Cada una indica dónde atacar.
    - Retirada táctica para conservar veteranos.
    - Escoltar las carretas de agua (hoy van solas tras el frente), buscar la sombra y la cobertura al detenerse y adelantar un observador (espía o baqueano) a menos de 6 casillas de los blancos de la artillería.
    - La IA no retoma una obra abandonada (su trabajador murió o se fue): no usa el comando `reparar`, y la obra a medio levantar ocupa para siempre su cupo de `obras`. A Fácil, que hace una por vez, le frena todo el plan, también la reconstrucción del molino (§9, medición de Fácil).
-   - Las barracas esperan el agua de la tropa especial (cantinera, zapador) aunque sobre el dinero: sin agua se quedan paradas. Formar un infante en su lugar cuando el agua no alcanza evitaría la caja llena.
+   - Las barracas esperan el agua de la tropa que la pide (la cantinera, el zapador) aunque sobre el dinero: sin agua se quedan paradas. Formar un infante en su lugar cuando el agua no alcanza evitaría la caja llena.
    - Fácil levanta el parque recién hacia el minuto 12, porque abre como antes y después hace una obra por vez (`obras`: 1): contra Normal casi nunca llega a tiempo. Adelantarlo (dos obras a la vez, o el segundo molino después del parque) lo haría más fuerte.
    - Artillería: elegir la pieza según el rival (más ametralladoras contra masas de infantería o caballería, más cañones contra obras), escoltar las piezas que quedan solas y reunir la batería antes de lanzar la oleada (hoy las piezas, más lentas, llegan tarde al primer choque).
 4. **Rendimiento**
