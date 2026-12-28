@@ -21,7 +21,7 @@ evitarlo, descárguelo con PowerShell (tecla Windows → escriba *PowerShell* �
 Intro) y pegue:
 
 ```powershell
-curl.exe -L -o "$env:USERPROFILE\Downloads\GuerraDelPacifico-0.14.1-Instalador.exe" https://raw.githubusercontent.com/supersovo/Guerra-del-Pacifivo-Atenea/refs/heads/claude/friendly-keller-8ieqfo/rts/descargas/GuerraDelPacifico-0.14.1-Instalador.exe
+curl.exe -L -o "$env:USERPROFILE\Downloads\GuerraDelPacifico-0.14.2-Instalador.exe" https://raw.githubusercontent.com/supersovo/Guerra-del-Pacifivo-Atenea/refs/heads/claude/friendly-keller-8ieqfo/rts/descargas/GuerraDelPacifico-0.14.2-Instalador.exe
 ```
 
 El instalador queda en la carpeta *Descargas*. Si la rama ya se fusionó, cambie
@@ -43,8 +43,8 @@ Sirve para Mac con procesador Intel y macOS 11 o posterior, o con Apple Silicon
 Utilidades → Terminal*, o ⌘ + espacio y escriba *Terminal*) y pegue:
 
 ```sh
-curl -L -o ~/Downloads/GuerraDelPacifico-0.14.1-macOS.dmg https://raw.githubusercontent.com/supersovo/Guerra-del-Pacifivo-Atenea/refs/heads/claude/friendly-keller-8ieqfo/rts/descargas/GuerraDelPacifico-0.14.1-macOS.dmg
-open ~/Downloads/GuerraDelPacifico-0.14.1-macOS.dmg
+curl -L -o ~/Downloads/GuerraDelPacifico-0.14.2-macOS.dmg https://raw.githubusercontent.com/supersovo/Guerra-del-Pacifivo-Atenea/refs/heads/claude/friendly-keller-8ieqfo/rts/descargas/GuerraDelPacifico-0.14.2-macOS.dmg
+open ~/Downloads/GuerraDelPacifico-0.14.2-macOS.dmg
 ```
 
 Se abre la imagen de disco: arrastre *Guerra del Pacífico* sobre *Aplicaciones*
@@ -79,14 +79,31 @@ aplicación y se usa desde la Terminal:
 Para Linux de 64 bits (x86_64). En una terminal:
 
 ```sh
-curl -L -o ~/GuerraDelPacifico-0.14.1-linux.tar.gz https://raw.githubusercontent.com/supersovo/Guerra-del-Pacifivo-Atenea/refs/heads/claude/friendly-keller-8ieqfo/rts/descargas/GuerraDelPacifico-0.14.1-linux.tar.gz
-tar -xzf ~/GuerraDelPacifico-0.14.1-linux.tar.gz -C ~
+curl -L -o ~/GuerraDelPacifico-0.14.2-linux.tar.gz https://raw.githubusercontent.com/supersovo/Guerra-del-Pacifivo-Atenea/refs/heads/claude/friendly-keller-8ieqfo/rts/descargas/GuerraDelPacifico-0.14.2-linux.tar.gz
+tar -xzf ~/GuerraDelPacifico-0.14.2-linux.tar.gz -C ~
 ~/GuerraDelPacifico/GuerraDelPacifico
 ```
 
 `~/GuerraDelPacifico/GuerraDelPacifico` abre el cliente 3D,
 `~/GuerraDelPacifico/GuerraDelPacificoClasico` la versión clásica y
 `~/GuerraDelPacifico/ServidorSalitre --help` explica el servidor dedicado.
+
+## Novedades de la 0.14.2
+
+- **El infante de línea chileno, con su arte propio**: en el juego (el cliente 3D) el
+  infante de Chile es ahora una figura hecha a partir de su lámina, con el pantalón
+  rojo, el quepí, la mochila y el fusil con la bayoneta calada, y con sus propias
+  animaciones: en guardia, marchando al paso, haciendo fuego y cayendo de espaldas.
+- **La artillería, con su tiro y su dotación**: cada pieza lleva los sirvientes y los
+  animales que le corresponden. El cañón de campaña marcha enganchado a su avantrén,
+  con seis caballos en tres parejas (tres conductores montados) y su jefe de pieza a
+  caballo; el de montaña va desarmado a lomo de mula, con sus arrieros, y la
+  ametralladora, con dos caballos. Al entrar en batería, el tiro da la vuelta y espera
+  detrás, y cada sirviente ocupa su puesto: el apuntador de rodillas en la flecha, el
+  cargador, el del cierre, el del tirafrictor y los proveedores, que van y vienen con
+  las granadas. El cañón de montaña se arma con lo que traen las mulas.
+- Una pieza también se elige con el ratón pinchando su tiro o su recua.
+- La 0.14.2 juega en red con la 0.14.1, la 0.14.0 y la 0.13.0 (mismos datos y protocolo).
 
 ## Novedades de la 0.14.1
 
