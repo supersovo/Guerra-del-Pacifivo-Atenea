@@ -351,8 +351,9 @@ godot/
 │   │                      repeticiones.gd (gzip + JSON), mapas.gd (del juego y del usuario, vistas previas)
 │   ├── batalla/           estado.gd (espejo con interpolación y fantasmas), vision.gd (niebla, igual a
 │   │                      sim/vision.py), batalla.gd (la escena: eventos, sonidos, órdenes, voces, fin)
-│   ├── mundo/             terreno.gd, modelos.gd, tropas.gd, efectos.gd, camara_rts.gd, ambiente.gd,
-│   │                      arte.gd (retratos y modelos .glb de arte/)
+│   ├── mundo/             terreno.gd, modelos.gd, tropas.gd, bateria.gd (la artillería con su tiro y su
+│   │                      dotación), efectos.gd, camara_rts.gd, ambiente.gd, arte.gd (retratos y
+│   │                      modelos .glb de arte/)
 │   └── ui/                tema.gd (pergamino, madera, botones con relieve), hud.gd, tarjeta.gd, minimapa.gd,
 │                          menu.gd (diorama de fondo y una pantalla a la vez), pantallas/ (portada,
 │                          escaramuza, cargando, campana, repeticiones, archivo, opciones, parte, conectar,
@@ -413,7 +414,7 @@ godot/
   (cajas, cilindros, esferas bajas, techos) con caras planas y el color en los
   vértices, como soldaditos de plomo pintados, sobre una peana del color del
   jugador. Hay infantes (con los rasgos de cada arma), jinetes, piezas de
-  artillería con su sirviente, carros, camilleros, buques, las dieciséis obras,
+  artillería con su tiro y su dotación, carros, camilleros, buques, las dieciséis obras,
   el andamio de las obras, yacimientos, minas, heridos, el tren y la carreta.
   Se guardan en caché por forma, nación y color; todas usan un solo material.
   Se dibujan más grandes que el natural (×1,45 la tropa a pie), siempre dentro

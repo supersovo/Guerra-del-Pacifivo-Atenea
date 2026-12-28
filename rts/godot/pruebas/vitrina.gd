@@ -8,7 +8,8 @@
 ## para revisar un modelo nuevo de arte/: --enfocar=cantinera.
 ##
 ## Vistas: «tropas» (todas las unidades de cerca, con el arte de arte/ donde lo hay), «obras»
-## (los edificios) y «mapa» (el diorama completo).
+## (los edificios), «artilleria» (las tres piezas con su tiro y su dotación: en marcha, en
+## batería y a mitad de la maniobra) y «mapa» (el diorama completo).
 extends SceneTree
 
 const Catalogo = preload("res://codigo/datos/catalogo.gd")
@@ -17,9 +18,15 @@ const Modelos = preload("res://codigo/mundo/modelos.gd")
 const Ambiente = preload("res://codigo/mundo/ambiente.gd")
 const Arte = preload("res://codigo/mundo/arte.gd")
 const Tropas = preload("res://codigo/mundo/tropas.gd")
+const Estado = preload("res://codigo/batalla/estado.gd")
+
+const PIEZAS := ["canon_campana", "artilleria_montana", "gatling"]
 
 var salida := "user://vitrina.png"
 var cuadros := 0
+var _tropas: Node3D           # la vista «artilleria» mueve sus tropas en cada cuadro
+var _marchan: Array = []      # las que avanzan
+var _maniobran: Array = []    # las que entran en batería a mitad de la captura
 
 
 func _initialize() -> void:
@@ -130,8 +137,67 @@ func _initialize() -> void:
 				x = centro.x - 7.0
 				fila += 1
 		_camara(raiz, centro + Vector3(1.0, 0, 4.0), 17.0, 50.0)
+	elif vista == "artilleria":
+		_artilleria(raiz, cat, ter, mapa, faccion, centro, enfocar)
+		var j := PIEZAS.find(enfocar.get_slice(":", 0))
+		if j >= 0:
+			# --enfocar=<pieza>:<fila> (0 en marcha, 1 en la maniobra, 2 en batería), de cerca
+			var fila := int(enfocar.get_slice(":", 1)) if enfocar.contains(":") else 2
+			var p := Vector3(centro.x - 1.5 + j * 3.6 + [1.1, 0.0, -1.2][fila], 0, centro.z - 1.4 + fila * 1.9)
+			_camara(raiz, p, 4.6, 38.0)
+		else:
+			_camara(raiz, centro + Vector3(1.2, 0, 1.0), 10.0, 42.0)
 	else:
 		_camara(raiz, Vector3(w / 2.0, 0, h / 2.0 + 4.0), maxf(w, h) * 1.05, 55.0)
+
+
+## Las tres piezas en tres filas: arriba en marcha (avanzan hacia el este), al medio a mitad de
+## la maniobra para entrar en batería y abajo en batería. Con solo = «pieza:fila», solo esa.
+func _artilleria(raiz: Node3D, cat, ter, mapa: Dictionary, faccion: String, centro: Vector3, solo := "") -> void:
+	var est := Estado.new(cat, {"t": "inicio", "partida": 1, "yo": 0, "ticks": 16, "velocidad": 1.0, "cada": 2,
+			"semilla": 3, "jugadores": [{"nombre": "A", "faccion": faccion, "equipo": 1, "color": 1, "ia": false},
+					{"nombre": "B", "faccion": "peru", "equipo": 2, "color": 0, "ia": true}], "mapa": mapa})
+	var e := []
+	var id := 100
+	for fila in 3:
+		for j in PIEZAS.size():
+			var t: Dictionary = cat.tipos_por_id[PIEZAS[j]]
+			var x := (centro.x - 1.5 + j * 3.6) * 32.0
+			var z := (centro.z - 1.4 + fila * 1.9) * 32.0
+			var fl: int = cat.bandera("EMPLAZADA") if fila == 2 and PIEZAS[j] == "canon_campana" else 0
+			if solo == "" or solo == "%s:%d" % [PIEZAS[j], fila] or solo == PIEZAS[j] and fila == 2:
+				e.append([id, int(t["idx"]), 0, x, z, 100, 0, fl, 0])
+			if fila == 0:
+				_marchan.append(id)
+			elif fila == 1:
+				_maniobran.append(id)
+			id += 1
+	est.aplicar({"t": "inst", "k": 32, "completa": 1, "e": e,
+			"j": {"d": 250, "a": 40, "p": 3, "pm": 10, "m": [], "i": [], "h": [], "mi": 0, "vi": [4, 30]}})
+	for i in range(id - PIEZAS.size(), id):
+		if est.ents.has(i):
+			est.ents[i].ultimo_disparo = Estado.reloj()   # la fila de abajo ya hizo fuego
+	_tropas = Tropas.new(est, ter)
+	raiz.add_child(_tropas)
+
+
+## Un cuadro de la vista «artilleria»: la fila de arriba avanza y la del medio empieza la
+## maniobra (la de campaña, emplazándose; las otras, haciendo fuego) para quedar a medias.
+func _mover_artilleria() -> void:
+	var est = _tropas.est
+	for i in _marchan:
+		if est.ents.has(i):
+			est.ents[i].x += 1.6
+	if cuadros == 4:
+		for i in _maniobran:
+			if not est.ents.has(i):
+				continue
+			var e = est.ents[i]
+			if e.tipo["forma"] == "canon_campana":
+				e.fl |= _tropas.cat.bandera("EMPLAZANDO")
+			else:
+				e.ultimo_disparo = Estado.reloj()
+	_tropas.actualizar(0.05, {})
 
 
 func _camara(raiz: Node3D, objetivo: Vector3, distancia: float, inclinacion: float) -> void:
@@ -146,6 +212,8 @@ func _camara(raiz: Node3D, objetivo: Vector3, distancia: float, inclinacion: flo
 
 func _process(_delta: float) -> bool:
 	cuadros += 1
+	if _tropas != null and cuadros <= 12:
+		_mover_artilleria()
 	if cuadros == 12:
 		var img := root.get_texture().get_image()
 		img.save_png(salida)

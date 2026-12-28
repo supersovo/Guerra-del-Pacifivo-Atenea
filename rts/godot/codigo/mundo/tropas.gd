@@ -8,12 +8,14 @@
 ## infantería formada, los galones de los veteranos y la gota de la tropa sin agua.
 ## Las tropas con un modelo hecho fuera del juego (arte/, ver arte.gd) son nodos sueltos con
 ## sus propias animaciones: quieto, marcha y acción (fuego, curar); sin animaciones, se
-## bambolean al marchar y se inclinan en la acción.
+## bambolean al marchar y se inclinan en la acción. Las piezas de artillería van con su tiro
+## y su dotación, en marcha o en batería (bateria.gd).
 extends Node3D
 
 const Modelos = preload("res://codigo/mundo/modelos.gd")
 const Terreno = preload("res://codigo/mundo/terreno.gd")
 const Arte = preload("res://codigo/mundo/arte.gd")
+const Bateria = preload("res://codigo/mundo/bateria.gd")
 
 const BAMBOLEO := 0.06       # radianes de lado a lado al marchar (modelos de arte/ sin animaciones)
 const INCLINACION := 0.16    # radianes hacia adelante en la acción (ídem)
@@ -92,6 +94,7 @@ var resaltado := -1       # la figura bajo el ratón
 var _resaltado_nodo := -1
 var _t := 0.0
 var _frente := {}         # id de la obra guarnecida -> [hacia dónde mira, hasta cuándo]
+var bateria               # las piezas de artillería con su tiro y su dotación
 
 
 func _init(estado, terreno) -> void:
@@ -99,6 +102,7 @@ func _init(estado, terreno) -> void:
 	ter = terreno
 	cat = estado.cat
 	name = "Tropas"
+	bateria = Bateria.new(self)
 
 
 func _grupo(malla: Mesh, datos_propios := true, sombra := true) -> Grupo:
@@ -242,8 +246,11 @@ func _figura(e, delta: float, elegido: bool, hacia_camara: Basis) -> void:
 	var visto := pos + Vector3(0, alzado, 0)
 	var arte := _arte(e)
 	if arte.is_empty():
-		var dato := Vector4(a["fase"], paso, accion, 1.0 if e.id == resaltado else 0.0)
-		_grupo(_malla_figura(e)).agregar(Transform3D(b.scaled(Vector3.ONE * esc), visto), dato)
+		if not naval and e.es_unidad() and e.tipo["forma"] in PIEZAS:
+			bateria.dibujar(e, a, delta, accion)
+		else:
+			var dato := Vector4(a["fase"], paso, accion, 1.0 if e.id == resaltado else 0.0)
+			_grupo(_malla_figura(e)).agregar(Transform3D(b.scaled(Vector3.ONE * esc), visto), dato)
 	else:
 		var actua: bool = accion > 0.5 or est.reloj() - float(e.ultima_cura) < 1.5
 		_figura_arte(e, arte, b, pos, "accion" if actua else ("marcha" if paso > 0.5 else "quieto"), a, delta)
@@ -529,6 +536,16 @@ func punto(e) -> Vector3:
 	var x: float = e.x / 32.0
 	var z: float = e.y / 32.0
 	return Vector3(x, ter.altura_en(x, z), z)
+
+
+## Los puntos de una entidad para elegirla con el ratón: el suyo y, en la artillería, también su
+## tiro (que va delante de la pieza) o su recua.
+func puntos_eleccion(e) -> Array:
+	var p: Array = [punto(e)]
+	var a: Dictionary = anim.get(e.id, {})
+	if not a.is_empty():
+		p.append_array(bateria.puntos(a))
+	return p
 
 
 ## Altura de la figura (para dibujar la barra de vida encima).

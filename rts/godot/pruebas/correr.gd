@@ -59,7 +59,7 @@ func _initialize() -> void:
 		return
 	for prueba in ["protocolo", "lector_por_trozos", "vision", "estado", "terreno", "tarjeta", "modelos", "lugar_costo",
 			"partes_animadas", "grupos", "guarnicion", "minimapa", "niebla_fundida", "enteros", "config", "perfil",
-			"repeticiones", "mapas_y_banderas", "campana", "instalacion", "arte"]:
+			"repeticiones", "mapas_y_banderas", "campana", "instalacion", "arte", "artilleria"]:
 		call("_prueba_" + prueba)
 	print("%d comprobaciones, %d fallas" % [pruebas, fallas])
 	quit(mini(fallas, 100))
@@ -789,4 +789,104 @@ func _prueba_infante_real() -> void:
 	efx.free()
 	tropas.free()
 	ter.nodo.free()
+
+
+# lo que bateria.gd dibujó de una pieza (nombre y lugar en el marco de la pieza)
+func _cuantos(lista: Array, nombres: Array) -> int:
+	var n := 0
+	for x in lista:
+		if x[0] in nombres:
+			n += 1
+	return n
+
+
+func _lugar(lista: Array, nombre: String) -> Transform3D:
+	for x in lista:
+		if x[0] == nombre:
+			return x[1]
+	return Transform3D()
+
+
+func _entre(lista: Array, nombres: Array, desde: float, hasta: float) -> bool:
+	for x in lista:
+		if x[0] in nombres and ((x[1] as Transform3D).origin.x < desde or (x[1] as Transform3D).origin.x > hasta):
+			return false
+	return _cuantos(lista, nombres) > 0
+
+
+## La artillería con su tiro y su dotación: en marcha, la pieza enganchada con el tiro delante;
+## en batería, el tiro detrás y cada sirviente en su puesto; la maniobra entre una y otra.
+func _prueba_artilleria() -> void:
+	var tipos: Array = ["canon_campana", "artilleria_montana", "gatling"]
+	var e := []
+	for j in tipos.size():
+		e.append([50 + j, int(cat.tipos_por_id[tipos[j]]["idx"]), 0, 64, 64 + j * 128, 100, 0, 0, 0])
+	var est := Estado.new(cat, _inicio_falso())
+	est.aplicar({"t": "inst", "k": 32, "completa": 1, "e": e,
+			"j": {"d": 250, "a": 40, "p": 3, "pm": 10, "m": [], "i": [], "h": [], "mi": 0, "vi": [4, 30]}})
+	var ter := Terreno.new(est.terreno, est.niveles, est.w, est.h, cat.colores_terreno)
+	var tropas := Tropas.new(est, ter)
+	root.add_child(tropas)
+	tropas.bateria.registrar = true
+	tropas.actualizar(0.05, {})
+	var reg: Dictionary = tropas.bateria.registro
+	var tiro := ["conductor", "caballo", "avantren"]
+	# en marcha
+	_igual(_cuantos(reg[50], ["conductor"]), 3, "la pieza de campaña, con tres conductores montados")
+	_igual(_cuantos(reg[50], ["conductor", "caballo"]), 6, "y seis caballos en tres parejas")
+	_igual(_cuantos(reg[50], ["avantren"]), 1, "con su avantrén")
+	_ok(_entre(reg[50], tiro, 0.4, 3.0), "en marcha, el tiro va delante de la pieza")
+	_ok(_lugar(reg[50], "pieza").basis.x.x < -0.9, "y la pieza, enganchada al revés")
+	_igual(_cuantos(reg[50], ["sirviente"]), 3, "tres sirvientes a pie (los otros tres, sentados en el cofre)")
+	_igual(_cuantos(reg[50], ["jefe"]), 1, "y el jefe de pieza a caballo")
+	_igual(_cuantos(reg[51], ["mula"]), 5, "la de montaña, en cinco mulas con sus arrieros")
+	_ok(_lugar(reg[51], "tubo").origin.y > 0.2 and _lugar(reg[51], "curena").origin.y > 0.2,
+			"el tubo y la cureña, a lomo de mula")
+	_igual(_cuantos(reg[51], ["sirviente"]), 5, "su jefe y sus cuatro sirvientes, a pie")
+	_igual(_cuantos(reg[52], ["conductor", "caballo"]), 2, "la ametralladora, con dos caballos")
+	_ok(tropas.puntos_eleccion(est.ents[50]).size() > 1, "el tiro también sirve para elegir la pieza")
+	# la maniobra: la de campaña se emplaza (la simulación tarda unos dos segundos)
+	est.ents[50].fl |= cat.bandera("EMPLAZANDO")
+	tropas.actualizar(0.05, {})
+	var a: Dictionary = tropas.anim[50]
+	_ok(float(a["bat"]["t"]) > 0.0 and float(a["bat"]["t"]) < 0.1, "al emplazarse empieza la maniobra")
+	for k in 20:
+		tropas.actualizar(0.05, {})
+	_ok(_cuantos(tropas.bateria.registro[50], ["sirviente"]) > 3, "a mitad de la maniobra ya bajaron del cofre")
+	for k in 20:
+		tropas.actualizar(0.05, {})
+	est.ents[50].fl = cat.bandera("EMPLAZADA")
+	tropas.actualizar(0.05, {})
+	reg = tropas.bateria.registro
+	_igual(float(a["bat"]["t"]), 1.0, "en batería al cabo de la maniobra")
+	_ok(_entre(reg[50], tiro, -3.5, -1.0), "en batería, el tiro espera detrás")
+	_ok(_lugar(reg[50], "pieza").basis.x.x > 0.9, "y la pieza mira al enemigo")
+	_igual(_cuantos(reg[50], ["sirviente", "proveedor"]), 6, "los seis sirvientes")
+	_ok(_entre(reg[50], ["sirviente"], -0.6, 0.1), "cada uno en su puesto junto a la pieza")
+	_igual(_cuantos(reg[50], ["proveedor"]), 2, "los dos proveedores van y vienen con las granadas")
+	# la de montaña entra en batería al hacer fuego, con lo que traen las mulas
+	est.ents[51].ultimo_disparo = Estado.reloj()
+	for k in 20:
+		tropas.actualizar(0.05, {})
+	reg = tropas.bateria.registro
+	_igual(float(tropas.anim[51]["bat"]["t"]), 1.0, "la de montaña se arma al hacer fuego")
+	_ok(_lugar(reg[51], "tubo").origin.length() < 0.01, "con el tubo en la pieza")
+	_ok(_entre(reg[51], ["mula"], -1.8, -0.8), "y las mulas detrás")
+	for k in 30:
+		est.ents[51].x += 2.0
+		tropas.actualizar(0.05, {})
+	_igual(float(tropas.anim[51]["bat"]["t"]), 0.0, "y vuelve a cargar las mulas para marchar")
+	tropas.free()
+	ter.nodo.free()
+	# cada nación, con sus colores
+	for f in ["chile", "peru", "bolivia", "argentina"]:
+		var base := cat.uniforme_base(f)
+		var mallas := [Modelos.caballo_tiro(base, Color.RED, f, 0, true), Modelos.jefe_pieza(base, Color.RED, f),
+				Modelos.artillero(base, Color.RED, f, "rodilla"), Modelos.mula(base, Color.RED, f, 1, "cofres"),
+				Modelos.avantren(base, Color.RED, f, "canon_campana", 3)]
+		var vacias := 0
+		for m: ArrayMesh in mallas:
+			if m.get_surface_count() == 0:
+				vacias += 1
+		_igual(vacias, 0, "el tiro y la dotación de %s" % f)
 

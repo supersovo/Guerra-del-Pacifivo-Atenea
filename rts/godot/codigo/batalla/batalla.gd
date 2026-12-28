@@ -1058,16 +1058,21 @@ func entidad_en(pos: Vector2, solo_propias := false):
 				if absf(suelo.x - c.x) <= hw and absf(suelo.z - c.y) <= hh + 0.4:
 					k = [2, absf(suelo.x - c.x) + absf(suelo.z - c.y)]
 			else:
-				var base: Vector3 = tropas.punto(e)
-				var centro := base + Vector3(0, tropas.alto(e) * 0.5, 0)
-				var sp: Variant = camara.a_pantalla(centro)
-				if sp == null:
-					continue
-				var lado: Variant = camara.a_pantalla(centro + camara.cam.global_transform.basis.x * tropas.radio(e))
-				var r_px := 12.0
-				if lado != null:
-					r_px = maxf(12.0, (lado as Vector2).distance_to(sp) * 1.4)
-				var d := (sp as Vector2).distance_to(pos)
+				# el punto de la unidad y, en la artillería, también el de su tiro o su recua
+				var mitad: float = tropas.alto(e) * 0.5
+				var r_px := -1.0
+				var d := INF
+				for base: Vector3 in tropas.puntos_eleccion(e):
+					var centro := base + Vector3(0, mitad, 0)
+					var sp: Variant = camara.a_pantalla(centro)
+					if sp == null:
+						continue
+					if r_px < 0.0:
+						r_px = 12.0
+						var lado: Variant = camara.a_pantalla(centro + camara.cam.global_transform.basis.x * tropas.radio(e))
+						if lado != null:
+							r_px = maxf(12.0, (lado as Vector2).distance_to(sp) * 1.4)
+					d = minf(d, (sp as Vector2).distance_to(pos))
 				if d <= r_px:
 					k = [0 if est.propio(e) else 1, d]
 		if k != null and (k[0] < mejor_k[0] or (k[0] == mejor_k[0] and k[1] < mejor_k[1])):

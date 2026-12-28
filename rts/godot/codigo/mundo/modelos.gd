@@ -344,7 +344,10 @@ static func _peana(k: Constructor, color: Color, radio := RADIO_PEANA) -> void:
 	k.cilindro(Vector3(0, 0, 0), radio, 0.026, color, 12, radio * 0.96, Color8(112, 98, 72).lerp(color, 0.18))
 
 
-static func _a_pie(k: Constructor, r: Dictionary, forma: String, insignia: Variant, arma := true) -> void:
+## Figura a pie. Sin piernas (piernas = false) queda el cuerpo de la cintura para arriba, para
+## ponerla de rodillas o sentada (ver _artillero).
+static func _a_pie(k: Constructor, r: Dictionary, forma: String, insignia: Variant, arma := true,
+		piernas := true) -> void:
 	var piel: Color = r["piel"]
 	var casaca: Color = r["casaca"]
 	var pantalon: Color = r["pantalon"]
@@ -353,7 +356,7 @@ static func _a_pie(k: Constructor, r: Dictionary, forma: String, insignia: Varia
 	if falda:
 		k.cilindro(Vector3(0, 0.025, 0), 0.105, 0.25, pantalon, 8, 0.07)
 		k.caja(Vector3(0.012, 0.035, 0), Vector3(0.08, 0.03, 0.09), BOTAS)
-	else:
+	elif piernas:
 		for lado in [-1.0, 1.0]:
 			k.animar(P_PIERNA_I if lado < 0.0 else P_PIERNA_D, Vector3(0, 0.27, 0.042 * lado))
 			k.caja(Vector3(0.0, 0.17, 0.042 * lado), Vector3(0.068, 0.2, 0.062), pantalon)
@@ -442,6 +445,17 @@ static func _en_la_mano(k: Constructor, forma: String, insignia: Variant) -> voi
 				# sable en alto
 				k.barra(Vector3(0.03, 0.3, 0.12), Vector3(0.22, 0.64, 0.12), 0.007, ACERO, 4)
 				k.caja(Vector3(0.035, 0.31, 0.12), Vector3(0.03, 0.012, 0.04), ORO)
+		"artillero_escobillon":
+			# el escobillón al hombro, con la lanada en la punta
+			k.barra(Vector3(0.02, 0.2, 0.12), Vector3(-0.03, 0.78, 0.12), 0.009, MADERA_FUSIL, 4)
+			k.barra(Vector3(-0.03, 0.78, 0.12), Vector3(-0.035, 0.85, 0.12), 0.024, Color8(60, 52, 44), 6)
+		"artillero_granada":
+			# la granada que lleva a la pieza
+			k.barra(Vector3(0.03, 0.23, 0.12), Vector3(0.03, 0.3, 0.12), 0.023, HIERRO, 6)
+			k.barra(Vector3(0.03, 0.3, 0.12), Vector3(0.03, 0.34, 0.12), 0.023, BRONCE, 6, 0.0)
+		"artillero_tirafrictor":
+			# el cordón del tirafrictor, enrollado en la mano
+			k.barra(Vector3(0.02, 0.27, 0.1), Vector3(0.02, 0.27, 0.145), 0.017, Color8(206, 194, 160), 6)
 		_:
 			_fusil(k, Vector3(0.02, 0.27, 0.12))
 
@@ -517,6 +531,11 @@ static func _caballo(k: Constructor, col: Color, r: Dictionary) -> void:
 
 static func _jinete(k: Constructor, r: Dictionary, forma: String, insignia: Variant) -> void:
 	_caballo(k, r["caballo"], r)
+	_jinete_cuerpo(k, r, forma, insignia)
+
+
+## El jinete en la silla, sin el caballo (el conductor del tiro va con el látigo).
+static func _jinete_cuerpo(k: Constructor, r: Dictionary, forma: String, insignia: Variant) -> void:
 	var piel: Color = r["piel"]
 	var casaca: Color = r["casaca"]
 	for lado in [-1.0, 1.0]:
@@ -552,6 +571,8 @@ static func _jinete(k: Constructor, r: Dictionary, forma: String, insignia: Vari
 		_sombrero(k, r, forma, Vector3(0, 0.7, 0))
 	if forma == "jinete_carabina":
 		k.barra(Vector3(-0.08, 0.45, -0.08), Vector3(0.05, 0.7, -0.08), 0.011, MADERA_FUSIL, 4)
+	elif forma == "conductor_tiro":
+		k.barra(Vector3(0.04, 0.46, 0.1), Vector3(0.2, 0.74, 0.17), 0.005, CUERO.darkened(0.3), 4)
 	elif forma == "baqueano":
 		k.barra(Vector3(0.05, 0.3, 0.1), Vector3(0.0, 1.0, 0.1), 0.009, MADERA_FUSIL)
 		k.barra(Vector3(0.0, 1.0, 0.1), Vector3(-0.003, 1.08, 0.1), 0.013, ACERO, 4, 0.0)
@@ -576,7 +597,7 @@ static func _rueda(k: Constructor, centro: Vector3, radio: float, ancho: float, 
 	k.animar(antes, piv_antes)
 
 
-static func _pieza(k: Constructor, r: Dictionary, forma: String) -> void:
+static func _pieza(k: Constructor, r: Dictionary, forma: String, con_sirviente := true) -> void:
 	var madera := Color8(92, 74, 52) if forma != "gatling" else Color8(80, 86, 70)
 	for lado in [-1.0, 1.0]:
 		_rueda(k, Vector3(0, 0.14, 0.14 * lado), 0.14, 0.03, madera)
@@ -603,6 +624,8 @@ static func _pieza(k: Constructor, r: Dictionary, forma: String) -> void:
 		k.barra(Vector3(-0.12, 0.22, 0), Vector3(-0.1, 0.22, 0), 0.03, col.darkened(0.2), 6)
 		k.barra(Vector3(-0.1 + largo - 0.02, 0.22, 0), Vector3(-0.1 + largo + 0.005, 0.22, 0), 0.04, col.lightened(0.1), 8)
 		k.animar(P_FIJA)
+	if not con_sirviente:
+		return
 	# un sirviente de la pieza, con el escobillón
 	var sirviente := Constructor.new()
 	_a_pie(sirviente, r, "artillero", null, false)
@@ -679,6 +702,197 @@ static func _camilleros(k: Constructor, r: Dictionary, con_herido: bool) -> void
 		k.caja(Vector3(0, 0.32, 0), Vector3(0.28, 0.06, 0.12), r["casaca"])
 		k.esfera(Vector3(0.17, 0.33, 0), Vector3(0.04, 0.035, 0.04), r["piel"])
 		k.caja(Vector3(-0.02, 0.36, 0), Vector3(0.06, 0.005, 0.1), CRUZ_ROJA)
+
+
+# ----------------------------------------------------------------------
+# Tiro y dotación de la artillería (las piezas en marcha y en batería: ver bateria.gd)
+
+# castaño, alazán y morcillo para los caballos de tiro; pardo y oscuro para las mulas
+const PELOS_TIRO := [Color8(110, 72, 44), ALAZAN, MORCILLO]
+const PELOS_MULA := [Color8(122, 100, 84), Color8(86, 72, 62)]
+const ESCALA_MULA := 0.82     # la mula, más chica que el caballo
+const ALTO_ASIENTO := 0.33    # el asiento en el cofre del avantrén
+
+
+## Caballo de tiro con su arreo (collera, sillín, cincha y tirantes). El de la izquierda de cada
+## pareja lleva al conductor montado, con el látigo y la gualdrapa del color del jugador.
+static func caballo_tiro(base: Dictionary, color: Color, faccion: String, pelo: int, conductor: bool) -> ArrayMesh:
+	var clave := "tiro|%s|%s|%d|%s" % [faccion, color.to_html(false), pelo, conductor]
+	return _de_cache(clave, func() -> ArrayMesh:
+		var k := Constructor.new()
+		var r := ropa(base, {}, "artillero", color)
+		var arreo := {}
+		if conductor:
+			arreo = {"chabraque": color, "detalle": r["detalle"]}
+		_caballo(k, PELOS_TIRO[pelo % PELOS_TIRO.size()], arreo)
+		var cuero := CUERO.darkened(0.25)
+		# collera en el arranque del cuello, con las costillas de bronce
+		k.barra(Vector3(0.115, 0.355, 0), Vector3(0.185, 0.465, 0), 0.062, cuero, 8)
+		for lado in [-1.0, 1.0]:
+			k.barra(Vector3(0.13, 0.36, 0.058 * lado), Vector3(0.195, 0.47, 0.05 * lado), 0.008, BRONCE, 4)
+			# los tirantes, hasta la pareja de atrás o el avantrén
+			k.barra(Vector3(0.12, 0.35, 0.074 * lado), Vector3(-0.42, 0.3, 0.074 * lado), 0.007, cuero, 4)
+		# sillín, cincha y cabezada
+		k.caja(Vector3(-0.02, 0.428, 0), Vector3(0.08, 0.022, 0.15), cuero)
+		k.caja(Vector3(-0.02, 0.33, 0), Vector3(0.026, 0.17, 0.158), cuero)
+		k.caja(Vector3(0.3, 0.52, 0), Vector3(0.07, 0.012, 0.042), cuero)
+		if conductor:
+			_jinete_cuerpo(k, r, "conductor_tiro", null)
+		return _terminar(k))
+
+
+## El jefe de pieza a caballo, con la gualdrapa del color del jugador.
+static func jefe_pieza(base: Dictionary, color: Color, faccion: String) -> ArrayMesh:
+	var clave := "jefe_pieza|%s|%s" % [faccion, color.to_html(false)]
+	return _de_cache(clave, func() -> ArrayMesh:
+		var k := Constructor.new()
+		var r := ropa(base, {}, "artillero", color)
+		r["chabraque"] = color
+		r["caballo"] = PELOS_TIRO[0].lightened(0.1)
+		_jinete(k, r, "jefe_pieza", null)
+		return _terminar(k))
+
+
+## Un sirviente de la pieza: de pie (con el escobillón, la granada o el tirafrictor en la mano
+## derecha, que se mueve con el disparo), de rodillas (el apuntador) o sentado en el cofre del
+## avantrén.
+static func artillero(base: Dictionary, color: Color, faccion: String, pose: String) -> ArrayMesh:
+	var clave := "artillero|%s|%s|%s" % [faccion, color.to_html(false), pose]
+	return _de_cache(clave, func() -> ArrayMesh:
+		var k := Constructor.new()
+		_artillero(k, ropa(base, {}, "artillero", color), pose)
+		return _terminar(k))
+
+
+static func _artillero(k: Constructor, r: Dictionary, pose: String) -> void:
+	var pantalon: Color = r["pantalon"]
+	match pose:
+		"escobillon", "granada", "tirafrictor":
+			_a_pie(k, r, "artillero_" + pose, null)
+		"rodilla":
+			var arriba := Constructor.new()
+			_a_pie(arriba, r, "artillero", null, false, false)
+			k.xf = Transform3D(Basis.IDENTITY, Vector3(0, -0.1, 0))
+			_copiar(k, arriba)
+			k.recto()
+			# la pierna izquierda con la rodilla en alto; la derecha, con la rodilla en el suelo
+			k.caja(Vector3(0.065, 0.17, -0.042), Vector3(0.13, 0.06, 0.062), pantalon)
+			k.caja(Vector3(0.13, 0.085, -0.042), Vector3(0.062, 0.17, 0.06), pantalon)
+			k.caja(Vector3(0.15, 0.025, -0.042), Vector3(0.09, 0.05, 0.068), BOTAS)
+			k.caja(Vector3(0.0, 0.1, 0.042), Vector3(0.068, 0.14, 0.062), pantalon)
+			k.caja(Vector3(-0.075, 0.03, 0.042), Vector3(0.15, 0.05, 0.06), pantalon)
+			k.caja(Vector3(-0.17, 0.035, 0.042), Vector3(0.05, 0.06, 0.066), BOTAS)
+		"sentado":
+			# con el origen en el asiento
+			var arriba := Constructor.new()
+			_a_pie(arriba, r, "artillero", null, false, false)
+			k.xf = Transform3D(Basis.IDENTITY, Vector3(0, -0.265, 0))
+			_copiar(k, arriba)
+			k.recto()
+			for lado in [-1.0, 1.0]:
+				k.caja(Vector3(0.065, 0.025, 0.042 * lado), Vector3(0.13, 0.05, 0.062), pantalon)
+				k.caja(Vector3(0.13, -0.08, 0.042 * lado), Vector3(0.062, 0.16, 0.06), pantalon)
+				k.caja(Vector3(0.145, -0.165, 0.042 * lado), Vector3(0.085, 0.045, 0.066), BOTAS)
+		_:
+			_a_pie(k, r, "artillero", null, false)
+
+
+## Mula con su aparejo (vacío o con los dos cofres de munición) y el arriero que la lleva del
+## cabestro, a su izquierda.
+static func mula(base: Dictionary, color: Color, faccion: String, pelo: int, carga: String) -> ArrayMesh:
+	var clave := "mula|%s|%s|%d|%s" % [faccion, color.to_html(false), pelo, carga]
+	return _de_cache(clave, func() -> ArrayMesh:
+		var k := Constructor.new()
+		var col: Color = PELOS_MULA[pelo % PELOS_MULA.size()]
+		var m := Constructor.new()
+		_caballo(m, col, {})
+		for lado in [-1.0, 1.0]:
+			m.barra(Vector3(0.235, 0.57, 0.02 * lado), Vector3(0.2, 0.7, 0.042 * lado), 0.017, col, 4, 0.006)
+		k.xf = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * ESCALA_MULA), Vector3.ZERO)
+		_copiar(k, m)
+		k.recto()
+		var lomo := 0.44 * ESCALA_MULA
+		# el aparejo, con la manta del color del jugador, y su cincha
+		k.caja(Vector3(-0.01, lomo - 0.005, 0), Vector3(0.21, 0.02, 0.19), color)
+		k.caja(Vector3(-0.01, lomo + 0.02, 0), Vector3(0.18, 0.04, 0.16), Color8(120, 96, 64))
+		k.caja(Vector3(-0.01, lomo - 0.06, 0), Vector3(0.024, 0.15, 0.135), CUERO.darkened(0.2))
+		if carga == "cofres":
+			for lado in [-1.0, 1.0]:
+				k.caja(Vector3(-0.01, lomo - 0.03, 0.12 * lado), Vector3(0.17, 0.12, 0.07), TABLA_OSCURA)
+				k.caja(Vector3(-0.01, lomo - 0.03, 0.156 * lado), Vector3(0.012, 0.125, 0.004), HIERRO)
+		# el arriero, junto a la cabeza, con el cabestro en la mano
+		var arriero := Constructor.new()
+		_a_pie(arriero, ropa(base, {}, "artillero", color), "arriero", null, false)
+		k.xf = Transform3D(Basis.IDENTITY, Vector3(0.27, 0, -0.17))
+		_copiar(k, arriero)
+		k.recto()
+		k.barra(Vector3(0.29, 0.27, -0.075), Vector3(0.27, 0.39, -0.01), 0.004, CUERO, 3)
+		return _terminar(k))
+
+
+## El avantrén de una pieza (el de la ametralladora, más chico): ruedas, cofre de munición con
+## una franja del color del jugador, pescante, la lanza entre los caballos troncos y el gancho
+## de la flecha; en marcha, con sirvientes sentados en el cofre.
+static func avantren(base: Dictionary, color: Color, faccion: String, forma: String, sentados: int) -> ArrayMesh:
+	var clave := "avantren|%s|%s|%s|%d" % [faccion, color.to_html(false), forma, sentados]
+	return _de_cache(clave, func() -> ArrayMesh:
+		var k := Constructor.new()
+		var ligero := forma == "gatling"
+		var madera := Color8(80, 86, 70) if ligero else Color8(92, 74, 52)
+		var rr := 0.13 if ligero else 0.15
+		var ancho := 0.3 if ligero else 0.34
+		for lado in [-1.0, 1.0]:
+			_rueda(k, Vector3(0, rr, ancho / 2.0 * lado), rr, 0.03, madera)
+		k.barra(Vector3(0, rr, -ancho / 2.0), Vector3(0, rr, ancho / 2.0), 0.016, HIERRO, 5)
+		var cofre := Vector3(0.17, 0.11, ancho - 0.04) if ligero else Vector3(0.2, 0.13, ancho - 0.02)
+		var asiento := ALTO_ASIENTO if not ligero else ALTO_ASIENTO - 0.04
+		var y_cofre := asiento - 0.016 - cofre.y / 2.0
+		k.caja(Vector3(0, y_cofre, 0), cofre, madera.lightened(0.08))
+		k.caja(Vector3(0, asiento - 0.008, 0), Vector3(cofre.x + 0.01, 0.016, cofre.z + 0.01), madera.darkened(0.15))
+		k.caja(Vector3(cofre.x / 2.0 + 0.002, y_cofre, 0), Vector3(0.004, 0.03, cofre.z - 0.02), color)
+		k.caja(Vector3(0.14, rr + 0.06, 0), Vector3(0.08, 0.012, cofre.z), madera)
+		k.barra(Vector3(0.11, rr + 0.07, -ancho / 2.0), Vector3(0.11, rr + 0.07, ancho / 2.0), 0.01, madera.darkened(0.2), 4)
+		k.barra(Vector3(0.1, rr + 0.05, 0), Vector3(0.72, 0.36, 0), 0.014, madera, 5)
+		k.barra(Vector3(-0.08, rr, 0), Vector3(-0.15, rr, 0), 0.012, HIERRO, 4)
+		if sentados > 0:
+			var s := Constructor.new()
+			_artillero(s, ropa(base, {}, "artillero", color), "sentado")
+			for j in sentados:
+				var z := (float(j) - (sentados - 1) / 2.0) * 0.11
+				k.xf = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.85), Vector3(-0.03, asiento, z))
+				_copiar(k, s)
+			k.recto()
+		return _terminar(k))
+
+
+## La pieza sola, sin peana ni sirviente (la de campaña o la ametralladora, con su tiro).
+static func pieza(forma: String) -> ArrayMesh:
+	return _de_cache("pieza|" + forma, func() -> ArrayMesh:
+		var k := Constructor.new()
+		_pieza(k, {}, forma, false)
+		return _terminar(k))
+
+
+## Las partes del cañón de montaña, que viajan a lomo de mula: el tubo (retrocede al disparar),
+## la cureña con su flecha y una rueda; armadas, con el origen al pie del eje.
+static func parte_montana(parte: String) -> ArrayMesh:
+	return _de_cache("montana|" + parte, func() -> ArrayMesh:
+		var k := Constructor.new()
+		var madera := Color8(92, 74, 52)
+		match parte:
+			"tubo":
+				k.animar(P_CANON, Vector3(-0.09, 0.2, 0))
+				k.barra(Vector3(-0.09, 0.2, 0), Vector3(0.21, 0.2, 0), 0.042, BRONCE, 8, 0.03)
+				k.barra(Vector3(-0.11, 0.2, 0), Vector3(-0.09, 0.2, 0), 0.028, BRONCE.darkened(0.2), 6)
+				k.barra(Vector3(0.19, 0.2, 0), Vector3(0.215, 0.2, 0), 0.036, BRONCE.lightened(0.1), 8)
+				k.animar(P_FIJA)
+			"curena":
+				k.barra(Vector3(0, 0.12, -0.13), Vector3(0, 0.12, 0.13), 0.014, HIERRO, 5)
+				k.caja(Vector3(-0.04, 0.155, 0), Vector3(0.2, 0.06, 0.1), madera.darkened(0.1))
+				k.barra(Vector3(-0.04, 0.14, 0), Vector3(-0.36, 0.03, 0), 0.028, madera, 5)
+			_:
+				_rueda(k, Vector3(0, 0.12, 0), 0.12, 0.028, madera)
+		return _terminar(k))
 
 
 # ----------------------------------------------------------------------
