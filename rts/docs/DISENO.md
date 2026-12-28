@@ -356,7 +356,11 @@ servidor valida, sin ver a través de la niebla):
 
 La IA explora, se expande a nuevas calicheras, equilibra salitre y agua, forma un
 ejército mixto, defiende la base, ataca en oleadas crecientes y, en los mapas de
-islas, embarca a su ejército. Cuida a sus veteranos: los Veteranos y Aguerridos
+islas, embarca a su ejército. Si una obra le queda a medio levantar porque su
+trabajador cayó, manda a otro a terminarla antes de pedir obras nuevas (espera a
+que el enemigo se aleje de ella); si la tropa que toca formar pide un agua que
+no hay, las barracas forman un infante en su lugar, en vez de quedarse paradas
+con el dinero en caja. Cuida a sus veteranos: los Veteranos y Aguerridos
 muy heridos se repliegan al hospital y no vuelven al frente hasta curarse. En
 Normal forma una ambulancia y en Difícil dos: siguen a la tropa que ataca, montan
 el hospital de sangre unas nueve casillas detrás del frente cuando la tropa se

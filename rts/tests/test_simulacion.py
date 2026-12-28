@@ -1313,3 +1313,80 @@ def test_ia_facil_llega_al_parque_de_artilleria():
     m, jugar = facil_con(20, 36)                # con las dos, el parque
     jugar(40)
     assert U.de(m, 0, "parque_artilleria")
+
+
+def test_ia_retoma_la_obra_que_su_trabajador_dejo_a_medio_levantar():
+    """Si el trabajador de una obra cae (o la deja), la obra queda a medio levantar. Antes la IA no la
+    retomaba nunca: la obra ocupaba para siempre su cupo de obras, y Fácil, que hace una por vez, no
+    volvía a levantar nada (en Morro de Arica, ni el molino que le destruyeron). Ahora manda a otro
+    trabajador a terminarla con el comando reparar, salvo con el enemigo armado junto a la obra, y
+    después sigue con su plan."""
+    from salitre.ia.ia import IA
+    m = U.mundo(U.mapa_llano(80, 80))
+    m.crear_edificio(0, "barracas", 20, 4, construido=True)
+    for k in range(6):
+        m.crear_edificio(0, "deposito", 20 + 3 * k, 22, construido=True)
+    for k in range(12 - len(U.de(m, 0, "trabajador"))):
+        _unidad(m, 0, "trabajador", 6 + k % 4, 16 + k // 4)
+    m.comando(0, {"c": "truco", "dinero": 1000, "revelar": True})
+    U.avanzar(m, 4)
+    # la maestranza: su trabajador llega, la levanta hasta casi la mitad y cae
+    w = U.de(m, 0, "trabajador")[0]
+    m.comando(0, {"c": "construir", "u": [w.id], "e": "maestranza", "tx": 20, "ty": 13})
+    total = m.cat.edificios["maestranza"].tiempo * 100
+    for _ in range(60 * S):
+        m.paso()
+        obra = next(iter(U.de(m, 0, "maestranza")), None)
+        if obra is not None and obra.progreso * 100 >= total * 43:
+            break
+    m.matar(w, 0, -1)
+    U.avanzar(m, 1)
+    assert not obra.construido and not any(u.orden is not None and u.orden.obj == obra.id
+                                           for u in m.unidades.values())
+    # con un infante enemigo junto a la obra, espera: el trabajador caería también
+    enemigo = _unidad(m, 1, "infante", 23, 16)
+    U.avanzar(m, 4)                           # la visión se recalcula cada 4 ticks
+    ia = IA(m, 0, "facil")
+    ia._censo()
+    ia._retomar_obras()
+    assert not m.pendientes
+    m.matar(enemigo, 0, -1)
+    U.avanzar(m, 4)
+    ia._censo()
+    ia._retomar_obras()
+    (cmd,) = [c for _p, c in m.pendientes]
+    assert cmd["c"] == "reparar" and cmd["t"] == obra.id
+    # el trabajador ya tiene obra en esta vuelta: otra orden pisaría la primera
+    assert ia._constructor(obra.x, obra.y).id != cmd["u"][0]
+    for _ in range(60 * S):
+        ia.actualizar()
+        m.paso()
+    assert obra.construido
+    # el cupo de una obra por vez quedó libre: sigue el plan, con el molino
+    assert U.de(m, 0, "molino_agua")
+
+
+def test_ia_forma_un_infante_si_la_tropa_de_las_barracas_pide_un_agua_que_no_hay():
+    """Sin agua, las barracas elegían la cantinera (50 $ y 25 de agua) mientras hubiera menos de una
+    por cada siete infantes, y se quedaban paradas con el dinero en caja: en Morro de Arica, Fácil,
+    sin molino, juntó así 4 150 $. Ahora forman un infante; con agua, la cantinera. El infante, que no
+    gasta agua, tampoco espera el agua que se guarda para la próxima obra, pero no toca su dinero."""
+
+    def barracas_con(dinero, agua, reserva=(0, 0)):
+        m, ia = _base_de_la_ia(infantes=7, dificultad="facil")
+        m.crear_edificio(0, "hospital_campana", 36, 18, construido=True)
+        j = m.jugadores[0]
+        j.dinero, j.agua = dinero, agua
+        ia._censo()
+        ia.gasto = ia._comprometido()
+        ia.reserva = reserva
+        ia.reserva_pieza = False
+        ia._produccion()
+        m.paso()
+        return [item[1] for item in U.de(m, 0, "barracas")[0].cola]
+
+    assert barracas_con(1000, 100) == ["cantinera"]          # una por cada siete infantes
+    assert barracas_con(1000, 0) == ["infante"]              # antes, nada
+    # con la reserva de la próxima obra (la caballeriza: 150 $ y 100 de agua) y menos agua que eso
+    assert barracas_con(1000, 60, (150, 100)) == ["infante"]
+    assert barracas_con(180, 60, (150, 100)) == []           # el dinero de la obra no se toca
