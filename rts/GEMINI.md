@@ -24,7 +24,7 @@ Todas las rutas son relativas a `rts/`, salvo que se indique otra cosa.
 | **Tamaño** | Unas 21 200 líneas en `salitre/`: cliente 10 800, simulación 5 600, servidor 1 900, contenido 1 200, IA 1 000, red 580. Además, 2 500 líneas de pruebas y 2 000 de herramientas. |
 | **Cómo se arranca** | `python -m salitre` abre el juego (opciones: `--conectar HOST[:PUERTO]`, `--nombre`, `--version`). `python -m salitre --servidor` arranca el servidor dedicado, con las opciones `--host 0.0.0.0 --puerto 47800 --nombre … --sin-invitados --sin-lan --bd ruta --detallado`; con `--local --padre PID` es el servidor privado del cliente 3D. |
 | **Cliente 3D** | `rts/godot/`: el cliente en **Godot 4.7** (GDScript, unas 13 000 líneas), **el juego principal de los instaladores desde la 0.14.0**; el de pygame viaja con él como *versión clásica* (§10.1, hecho en cuatro fases). Usa el mismo servidor, protocolo y datos; desde las fuentes se abre con `godot --path godot`. |
-| **Pruebas** | `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest -q` corre 92 pruebas en unos 5 minutos (9 de ellas necesitan Godot y se omiten sin `SALITRE_GODOT`). La revisión estática es `python -m pyflakes salitre herramientas instalador docker tests`. |
+| **Pruebas** | `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest -q` corre 96 pruebas en unos 5 minutos (9 de ellas necesitan Godot y se omiten sin `SALITRE_GODOT`). La revisión estática es `python -m pyflakes salitre herramientas instalador docker tests`. |
 | **Integración continua** | `.github/workflows/rts.yml`, en la raíz del repositorio: pruebas en Linux, Windows y macOS; el cliente 3D probado y exportado para los tres sistemas; instalador de Windows (PyInstaller + Inno Setup), `.app` y `.dmg` universal y versión portátil para Linux, cada uno con los dos clientes y el servidor, probados; imagen Docker del servidor. |
 | **Idioma** | Todo en **español**: identificadores, datos, textos, comentarios, documentación y mensajes de commit. Los identificadores van sin tildes ni eñe: `dueno`, `danio`, `tamano`, `campana` (= campaña). |
 
@@ -914,7 +914,34 @@ En los dos casos, el cliente se conecta a él igual que a uno remoto.
 
 **`_militar`** cuida a los veteranos (`_cuidar_veteranos` → comando `replegar`), ataca por oleadas que crecen con `incremento`, usa la ambulancia (`_ambulancias`), lleva las carretas de agua (`_carretas`), elige la formación de su infantería (`_formaciones`) y desembarca por mar (`_operacion_naval`).
 
-**`DIFICULTADES`** fija para cada nivel: trabajadores, umbral de ataque, barracas, si investiga, si se expande, cuántas obras, si usa habilidades, cuántas `ambulancias` lleva (0, 1 o 2), cuántas `carretas` de agua (1, 1 o 2) y si usa `formaciones` (no en fácil).
+**`DIFICULTADES`** fija para cada nivel: trabajadores, umbral de ataque, barracas, si investiga, si se expande, cuántas obras, si usa habilidades, cuántas `ambulancias` lleva (0, 1 o 2), cuántas `carretas` de agua (1, 1 o 2), si usa `formaciones` (no en fácil) y cuántas piezas de `artilleria` forma como máximo (1, 3 o 4).
+
+**La caja: obras en camino, ahorro y tropa cara** (`_comprometido`, `_puedo_sin_tocar`, `_tropa_cara`, `_pieza`, `_heroe`)
+- El mundo cobra una obra cuando el trabajador **llega** al lugar (`comportamiento.construir`), no cuando se la ordena. Por eso cada decisión empieza con `gasto = _comprometido()`: lo que cuestan las obras que los trabajadores van a empezar (orden `CONSTRUIR` en fase 0). Antes ese dinero se iba en tropa durante la marcha, la obra no se empezaba («Falta dinero») y la IA la volvía a ordenar una y otra vez: la Central de Telégrafos se demoraba hasta el minuto 16 y el Parque de Artillería casi nunca se levantaba.
+- `_construcciones` ahorra para la próxima obra del plan (`reserva`). Sin obra pendiente, `_produccion` ahorra para la **tropa cara** (`_tropa_cara`): una pieza del parque o un héroe del Estado Mayor. Mientras se junta su costo, los demás edificios solo forman con lo que sobra.
+- La reserva pesa solo sobre el recurso que la unidad gasta (`_puedo_sin_tocar`): un infante, que solo pide dinero, no espera a que se junte el agua de un cañón.
+- **Piezas** (`_pieza`): con el parque en pie, la primera y una más por cada `POB_POR_PIEZA` (20) de población de las demás tropas, hasta `DIFICULTADES[...]["artilleria"]`. La pieza (de `ARTILLERIA`: montaña, campaña o Gatling) se sortea **una sola vez** (`self.pieza`) y se mantiene hasta formarla. Antes se sorteaba en cada decisión y las barracas gastaban cada 50 $: el parque no juntaba nunca los 200 a 300 $ de una pieza.
+- Si faltan una pieza y un héroe, se alternan: primero la pieza, después una pieza por cada héroe de tierra en campaña. No se ahorra si la población está en el máximo del juego y la unidad no cabría.
+- **Barracas:** si a la tropa especial (cantinera, ingeniero, zapador, torpedista, colorado) le alcanza el dinero pero no el agua, la barraca forma un infante en vez de quedarse parada; si le falta dinero, sigue juntando para la especial. Sin esto, con el agua apartada para la pieza o el héroe, las barracas quedaban paradas y la caja llegaba a 2 800 $ (lo mostró una versión intermedia de este cambio).
+- La IA no ordena emplazar: el cañón de campaña entra en batería solo al atacar un blanco a su alcance y sale de batería al marchar (`comportamiento.atacar` e `ir_a`).
+- `ORDEN_CONSTRUCCION` no cambió: el parque sigue después de la Central de Telégrafos y pide 17 trabajadores, que Normal y Difícil tienen hacia el minuto 4. Fácil (12 trabajadores) no pasa del hospital ni llega al parque: su cuota de una pieza no se usa.
+
+**Medición** (0.14.1, antes y después de este cambio): 30 duelos de `herramientas/duelo_ia.py` de 20 minutos, Chile contra Perú, semillas 1879, 1880 y 2024, Normal y Difícil, en Alto de la Alianza, Cuatro Naciones, Morro de Arica, Pampa del Tamarugal y Quebrada de Tarapacá (60 IA). Se contó cada segundo `m.unidades` de los tipos de `ARTILLERIA`.
+
+| Por IA | Antes | Después |
+|---|---|---|
+| Con alguna pieza | 1 de 60 | 54 de 60 (Difícil 29 de 30, Normal 25 de 30) |
+| Piezas formadas, promedio | 0,07 | 2,3 (Difícil 2,5, Normal 2,1) |
+| Primera pieza | minuto 11,8 (un solo caso) | minuto 8,6 (Difícil 8,2, Normal 9,1) |
+| Central de Telégrafos terminada | 12 de 60, minuto 9,9 | 60 de 60, minuto 6,0 |
+| Parque de Artillería terminado | 2 de 60, minuto 13,5 | 58 de 60, minuto 7,6 |
+| Estado Mayor terminado | 1 de 60, minuto 8,7 | 57 de 60, minuto 7,8 |
+| Salitre recogido hasta el minuto 10 | 6 880 | 6 860 |
+| Dinero en caja, medio (máximo) | 92 $ (445 $) | 132 $ (887 $) |
+| Investigaciones terminadas | 0,8 | 10,4 |
+| Héroes formados | 0,03 | 2,3 |
+
+Las seis IA sin piezas fueron derrotadas entre los minutos 10 y 14, antes de formar la primera (en dos ni siquiera terminaron el parque). Los duelos duran más (fin medio 13,3 → 16,2 minutos) y cambió quién gana (ver §14, punto 2).
 
 **Carretas de agua** (`_carretas`)
 - Se forman en el depósito si al menos el 10 % de las casillas pisables del mapa es pampa o salar (`calor_mapa`, calculado en `_preparar`) y el ejército tiene seis o más.
@@ -1097,11 +1124,11 @@ python -m pyflakes salitre herramientas instalador docker tests
 python -m pytest -q tests/test_simulacion.py -k camilleros   # una parte
 ```
 
-**Las 92 pruebas, por archivo**
+**Las 96 pruebas, por archivo**
 
 | Archivo | Qué cubre |
 |---|---|
-| `test_simulacion.py` | Economía, obras, combate, curación, auras, habilidades, minas, artillería, altura, transporte, trincheras, guarniciones, veteranía, heridos y camilleros (caminos por tramos, islas, puestos), ambulancia, instrucción, veteranos que llegan con el cuartel, retirada, llegada en tren o carreta, sed y golpe de calor, carreta de agua, guarnición que bebe en el cuartel, formaciones (y el cuadro contra la carga), dispersión de la artillería en enteros y su determinismo, cobertura, determinismo y repeticiones. |
+| `test_simulacion.py` | Economía, obras, combate, curación, auras, habilidades, minas, artillería, altura, transporte, trincheras, guarniciones, veteranía, heridos y camilleros (caminos por tramos, islas, puestos), ambulancia, instrucción, veteranos que llegan con el cuartel, retirada, llegada en tren o carreta, sed y golpe de calor, carreta de agua, guarnición que bebe en el cuartel, formaciones (y el cuadro contra la carga), dispersión de la artillería en enteros y su determinismo, cobertura, determinismo y repeticiones; la caja de la IA: el dinero de las obras en camino, el ahorro para la artillería y los héroes y las barracas que no esperan el agua de la tropa especial. |
 | `test_contenido.py` | Catálogo, reglas de población, héroes por nación, mapas oficiales y campaña. |
 | `test_red.py` | Protocolo, huella, cuentas, partida de dos jugadores por TCP con ELO, escaramuza y reconexión, veteranos de la campaña y serie de campaña en red. |
 | `test_cliente.py` | Todas las pantallas, escaramuza, ambulancia en el cliente, formaciones, sed, carreta y viento en el cliente, volumen, casas fuertes, campaña, multijugador completo, clics con la ventana agrandada (eventos nativos de SDL), uniformes, voces, cámara por el borde. |
@@ -1220,11 +1247,14 @@ Ordenadas por valor estimado. Cada una indica dónde atacar.
 2. **Equilibrio entre naciones.** En las partidas IA contra IA corridas durante el desarrollo, Chile ganó todas. Mida con más partidas (IA contra IA, todos los mapas y todas las combinaciones) y ajuste `datos/`.
    - Sirve un guion que corra `Mundo` + `IA` sin red, como `test_determinismo`.
    - La tabla `partida_jugadores` del servidor guarda victorias por nación.
+   - Medido en la 0.14.1 con 60 duelos de 20 minutos (los 30 de la medición de §9 y los mismos con los puestos invertidos): antes de que la IA formara artillería y héroes, Chile ganaba el 73 % (Perú el 22 %; un 5 % sin vencedor) en cualquiera de los dos puestos; después, Chile el 37 %, Perú el 42 % y un 22 % sin vencedor. En Difícil gana más Perú y en Normal más Chile, en los dos puestos.
    - La 0.13.0 sumó la sed, las formaciones, la dispersión de la artillería y la cobertura, calibradas con pocas partidas IA contra IA (el consumo de agua se duplicó a 1 por segundo porque a 0,5 la sed casi no pesaba). Mida su efecto con más partidas y ajuste `tablas.json` (`sed`, `formaciones`, `balistica`, `cobertura`).
 3. **IA**
    - Que la IA no vea a través de la niebla (§9): que `_blanco_enemigo` (y con él el reconocimiento y los desembarcos) use solo lo explorado o los edificios recordados, y que `_expandir` descarte solo los yacimientos cercanos a obras enemigas ya vistas.
    - Exploración activa.
-   - Adaptación a la composición del rival (contrapesos de la tabla de multiplicadores).
+   - Adaptación a la composición del rival (contrapesos de la tabla de multiplicadores). La pieza del parque, por ejemplo, se sortea (§9): podría elegirse según el rival (la Gatling contra la infantería en masa, el cañón de campaña contra las obras).
+   - Las investigaciones (`_investigar`) esperan solo a la obra del plan, no a la tropa cara: compiten con la pieza y el héroe por el agua. Ajustar esa prioridad cambia cuándo sale la primera pieza (hoy hacia el minuto 8,6) y cuántas investigaciones se terminan.
+   - Fácil (12 trabajadores) no llega al Parque de Artillería (`ORDEN_CONSTRUCCION` lo pide con 17) y junta miles de pesos con una sola barraca, también antes de la caja de §9. Si se quiere que forme alguna pieza, hay que bajarle ese mínimo o darle su propio orden.
    - Mejor uso de la ambulancia y de los hospitales de sangre en `_cuidar_veteranos`, que hoy mira solo el `hospital_campana`.
    - Retirada táctica para conservar veteranos.
    - Escoltar las carretas de agua (hoy van solas tras el frente), buscar la sombra y la cobertura al detenerse y adelantar un observador (espía o baqueano) a menos de 6 casillas de los blancos de la artillería.

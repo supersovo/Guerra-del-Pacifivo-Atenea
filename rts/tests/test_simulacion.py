@@ -1096,3 +1096,122 @@ def test_determinismo_con_sed_formaciones_y_artilleria():
         U.avanzar(m, 90 * S)
         return m.suma_control(), sum(1 for u in m.unidades.values() if u.vivo)
     assert batalla(21) == batalla(21)
+
+
+# ----------------------------------------------------------------------
+# IA: el dinero de las obras en camino y el ahorro para la artillería
+
+def test_ia_no_gasta_el_dinero_de_la_obra_en_camino():
+    """El mundo cobra la obra cuando el trabajador llega al lugar. Mientras camina, la IA no gasta
+    ese dinero en trabajadores ni en tropa: antes lo gastaba, la obra no se empezaba por falta de
+    dinero y la volvía a ordenar una y otra vez (la Central de Telégrafos se demoraba diez minutos)."""
+    from salitre.ia.ia import IA
+
+    def sin_salitre(d):                 # sin ingresos: solo cuenta lo que la IA gasta
+        d["recursos"] = [r for r in d["recursos"] if r["tipo"] != "salitre"]
+
+    m = U.mundo(U.mapa_llano(extra=sin_salitre))
+    m.comando(0, {"c": "truco", "dinero": 65, "revelar": True})
+    U.avanzar(m, 4)
+    j = m.jugadores[0]
+    assert j.dinero == 165              # la maestranza (125 $) y 40 más
+    w = U.de(m, 0, "trabajador")[0]
+    m.comando(0, {"c": "construir", "u": [w.id], "e": "maestranza", "tx": 24, "ty": 20})
+    U.avanzar(m, 1)
+    ia = IA(m, 0, "dificil")
+    for _ in range(20 * S):
+        ia.actualizar()
+        m.paso()
+    assert U.de(m, 0, "maestranza") and j.dinero == 40
+
+
+def _ia_con_parque(*otros):
+    """La IA (Difícil) del jugador 0 con unas barracas, un Parque de Artillería, depósitos de sobra y
+    los edificios 'otros'. Devuelve (mundo, ia, decidir): decidir(dinero, agua) toma una decisión de
+    producción con esos recursos y devuelve lo que manda formar."""
+    from salitre.ia.ia import IA
+    m = U.mundo()
+    for tid, tx in zip(("barracas", "parque_artilleria") + otros, (20, 25, 31)):
+        m.crear_edificio(0, tid, tx, 4, construido=True)
+    for k in range(6):
+        m.crear_edificio(0, "deposito", 20 + 3 * k, 10, construido=True)
+    U.avanzar(m, 4)
+    ia = IA(m, 0, "dificil")
+    j = m.jugadores[0]
+
+    def decidir(dinero, agua):
+        j.dinero, j.agua = dinero, agua
+        ia._censo()
+        ia.gasto = ia._comprometido()
+        ia._produccion()
+        formar = [c["t"] for _p, c in m.pendientes if c["c"] == "entrenar"]
+        U.avanzar(m, 1)
+        return formar
+    return m, ia, decidir
+
+
+def _infantes(m, n, x0):
+    for k in range(n):
+        _unidad(m, 0, "infante", x0 + k % 5, 30 + k // 5)
+
+
+def test_ia_ahorra_para_la_artilleria():
+    """Con el Parque de Artillería en pie, la IA sortea una pieza (una sola vez) y ahorra para ella:
+    las barracas solo forman con lo que sobra. Antes se gastaban cada 50 $ y el parque no juntaba
+    nunca los 200 a 300 $ de una pieza. Pide la primera y otra por cada 20 de población de las
+    demás tropas, hasta la cuota de la dificultad; y un infante, que solo cuesta dinero, no espera
+    a que se junte el agua de la pieza."""
+    from salitre.ia.ia import ARTILLERIA
+    m, ia, decidir = _ia_con_parque()
+    j = m.jugadores[0]
+    assert decidir(190, 1000) == []                 # alcanza para infantes, no para una pieza
+    pieza = ia.pieza
+    assert pieza in ARTILLERIA
+    dinero, agua = j.stats[pieza].costo
+    assert decidir(dinero + 40, agua) == [pieza]    # la pieza sale; para un infante no queda
+    assert ia.pieza is None                         # la próxima se sortea de nuevo
+    assert decidir(500, 1000) == ["infante"]        # sin más tropa, una pieza basta
+    _infantes(m, 20, 10)
+    assert decidir(190, 1000) == []                 # con 20 de tropa hace falta la segunda
+    segunda = ia.pieza
+    dinero, agua = j.stats[segunda].costo
+    assert decidir(dinero + 40, agua) == [segunda]
+    _infantes(m, 20, 16)
+    # falta la tercera, pero sin agua para ella el dinero que sobra se va en infantes
+    assert decidir(1000, 0) == ["infante"]
+    assert ia.pieza in ARTILLERIA and ia._piezas() == 2
+
+
+def test_ia_alterna_las_piezas_con_los_heroes():
+    """Si faltan una pieza y un héroe, la IA ahorra primero para la pieza y después los alterna:
+    una pieza por cada héroe en campaña."""
+    from salitre.ia.ia import ARTILLERIA
+    m, ia, decidir = _ia_con_parque("estado_mayor")
+    ia._censo()
+    pieza = ia._tropa_cara()
+    assert pieza in ARTILLERIA                      # ni piezas ni héroes: primero la pieza
+    dinero, agua = m.jugadores[0].stats[pieza].costo
+    assert decidir(dinero, agua) == [pieza]
+    _infantes(m, 20, 10)                            # ya hace falta una segunda pieza
+    ia._censo()
+    assert ia._tropa_cara() == "baquedano"          # una pieza y ningún héroe: el héroe
+    _unidad(m, 0, "baquedano", 30, 30)
+    ia._censo()
+    assert ia._tropa_cara() in ARTILLERIA           # una y uno: otra pieza
+
+
+def test_ia_las_barracas_no_esperan_el_agua_de_la_tropa_especial():
+    """Si a la tropa especial de las barracas (aquí el ingeniero) le alcanza el dinero pero no el
+    agua, porque la de la pieza se ahorra, la barraca forma un infante: antes se quedaba parada y la
+    caja llegaba a miles de pesos. Si lo que falta es dinero, sigue juntando para la especial."""
+    from salitre.ia.ia import ARTILLERIA
+    m, ia, decidir = _ia_con_parque("barracon_instruccion")
+    _infantes(m, 1, 10)
+    ia._censo()
+    pieza = ia._tropa_cara()
+    assert pieza in ARTILLERIA                      # se ahorra el dinero y el agua de la pieza
+    j = m.jugadores[0]
+    alcanza = j.stats[pieza].costo[0] + j.stats["ingeniero"].costo[0]
+    assert decidir(alcanza, 0) == ["infante"]       # sin agua para el ingeniero, un infante
+    assert decidir(alcanza - 1, 0) == []            # le falta dinero: se junta para el ingeniero
+    assert decidir(alcanza, 1000) == ["ingeniero", pieza]   # con agua salen los dos

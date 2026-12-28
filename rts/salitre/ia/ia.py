@@ -21,13 +21,16 @@ from ..sim.entidades import ATACAR_MOVER, CARGAR, CONSTRUIR, RECOLECTAR, REPARAR
 DIFICULTADES = {
     "facil": {"nombre": "Recluta", "periodo": 24, "trabajadores": 12, "ataque": 12, "incremento": 6,
               "barracas": 1, "investiga": False, "expandir": False, "obras": 1, "agua": 2,
-              "habilidades": False, "ambulancias": 0, "carretas": 1, "formaciones": False},
+              "habilidades": False, "ambulancias": 0, "carretas": 1, "formaciones": False,
+              "artilleria": 1},
     "normal": {"nombre": "Soldado de línea", "periodo": 12, "trabajadores": 18, "ataque": 20,
                "incremento": 8, "barracas": 2, "investiga": True, "expandir": True, "obras": 2,
-               "agua": 3, "habilidades": True, "ambulancias": 1, "carretas": 1, "formaciones": True},
+               "agua": 3, "habilidades": True, "ambulancias": 1, "carretas": 1, "formaciones": True,
+               "artilleria": 3},
     "dificil": {"nombre": "Veterano de la campaña", "periodo": 6, "trabajadores": 22, "ataque": 24,
                 "incremento": 10, "barracas": 3, "investiga": True, "expandir": True, "obras": 3,
-                "agua": 3, "habilidades": True, "ambulancias": 2, "carretas": 2, "formaciones": True},
+                "agua": 3, "habilidades": True, "ambulancias": 2, "carretas": 2, "formaciones": True,
+                "artilleria": 4},
 }
 
 # (edificio, trabajadores mínimos, cantidad deseada)
@@ -57,6 +60,11 @@ INVESTIGACIONES = [
 
 ESPECIAL_BARRACAS = ("zapador", "torpedista", "montonero", "colorado")
 
+# piezas del parque de artillería; además de la primera, una por cada POB_POR_PIEZA de las demás
+# tropas, hasta la cuota de la dificultad ("artilleria")
+ARTILLERIA = ("artilleria_montana", "canon_campana", "gatling")
+POB_POR_PIEZA = 20
+
 
 class IA:
     def __init__(self, mundo, p, dificultad="normal"):
@@ -79,6 +87,7 @@ class IA:
         self.zonas_mineras = []
         self.expansiones = []
         self.reserva = (0, 0)
+        self.pieza = None               # próxima pieza del parque: se elige una vez y se ahorra para ella
         self._cache_lugar = {}
         self.gasto = [0, 0]
         self.vetados = set()
@@ -95,10 +104,10 @@ class IA:
         if (m.tick + self.p * 3) % self.dif["periodo"]:
             return
         self._cache_lugar = {}
-        self.gasto = [0, 0]
         self._censo()
         if not self.cgs and not self.trabajadores:
             return
+        self.gasto = self._comprometido()
         if not self._preparado:
             self._preparar()
         self._revisar_pedidos()
@@ -121,9 +130,27 @@ class IA:
         return (self.j.dinero - self.gasto[0] >= costo[0]
                 and self.j.agua - self.gasto[1] >= costo[1])
 
+    def _puedo_sin_tocar(self, costo, reserva):
+        """¿Alcanza sin tocar lo que se ahorra? La reserva solo pesa sobre el recurso que se gasta:
+        un infante (solo dinero) no espera a que se junte el agua de un cañón."""
+        return self._puedo((costo[0] + (reserva[0] if costo[0] else 0),
+                            costo[1] + (reserva[1] if costo[1] else 0)))
+
     def _gastar(self, costo):
         self.gasto[0] += costo[0]
         self.gasto[1] += costo[1]
+
+    def _comprometido(self):
+        """Lo que cuestan las obras que los trabajadores van a empezar. El mundo las cobra cuando el
+        trabajador llega al lugar: si en el camino ese dinero se va en tropa, la obra no se empieza."""
+        dinero = agua = 0
+        for u in self.trabajadores:
+            o = u.orden
+            if o is not None and o.tipo == CONSTRUIR and u.fase == 0:
+                costo = self.j.stats[o.dato].costo
+                dinero += costo[0]
+                agua += costo[1]
+        return [dinero, agua]
 
     # ------------------------------------------------------------------
     def _censo(self):
@@ -526,11 +553,10 @@ class IA:
     def _produccion(self):
         j = self.j
         fac = j.faccion
-        if self.reserva == (0, 0) and j.tiene("estado_mayor"):
-            for h in fac.heroes:
-                if self.m.cat.unidades[h].capa == TIERRA and h not in j.heroes:
-                    self.reserva = j.stats[h].costo
-                    break
+        # La tropa cara (una pieza de artillería o un héroe) se forma ahorrando: mientras se junta su
+        # costo, los demás edificios solo forman con lo que sobre. La obra del plan va primero.
+        cara = self._tropa_cara() if self.reserva == (0, 0) else None
+        reserva = j.stats[cara].costo if cara is not None else self.reserva
         inf = len(self.por_tipo.get("infante", [])) + self.en_cola.get("infante", 0)
         planifica = j.dinero < 150 and len(self.obras) == 0 and self._contar("barracas") == 0
         if planifica:
@@ -548,16 +574,9 @@ class IA:
                     opciones = ["baqueano"]
                 tid = opciones[self.azar.entero(len(opciones))] if opciones else None
             elif t == "parque_artilleria":
-                opciones = ["artilleria_montana", "canon_campana", "gatling"]
-                tid = opciones[self.azar.entero(3)]
+                tid = self._pieza()
             elif t == "estado_mayor":
-                for h in fac.heroes:
-                    ht = self.m.cat.unidades[h]
-                    if ht.capa == TIERRA and h not in j.heroes:
-                        tid = h
-                        if self.reserva == j.stats[h].costo:
-                            self.reserva = (0, 0)
-                        break
+                tid = self._heroe()
                 if tid is None and self._contar("espia") < 1:
                     tid = "espia"
             elif t == "muelle" and self.naval is not None:
@@ -577,18 +596,75 @@ class IA:
                     tid = "carreta_agua"
             if tid is None or tid not in fac.unidades:
                 continue
-            ut = self.m.cat.unidades[tid]
             costo = j.stats[tid].costo
-            reserva = (costo[0] + self.reserva[0], costo[1] + self.reserva[1])
-            if not j.requisitos(ut) or not self._puedo(reserva):
+            libre = (0, 0) if tid == cara else reserva
+            if t == "barracas" and tid != "infante" and self._puedo((costo[0] + libre[0], 0)) \
+                    and not self._puedo_sin_tocar(costo, libre):
+                # a la cantinera, el ingeniero o el zapador le alcanza el dinero pero no el agua (la
+                # de la pieza o el héroe se ahorra): la barraca forma un infante, que solo pide dinero,
+                # en vez de quedarse parada con la caja llena
+                tid = "infante"
+                costo = j.stats[tid].costo
+            ut = self.m.cat.unidades[tid]
+            if not j.requisitos(ut) or not self._puedo_sin_tocar(costo, libre):
                 continue
             if j.pob_usada + ut.poblacion > j.pob_max:
                 continue
             self.cmd(c="entrenar", e=[b.id], t=tid)
             self._gastar(costo)
             self.en_cola[tid] = self.en_cola.get(tid, 0) + 1
+            if tid == self.pieza:
+                self.pieza = None       # la próxima se elige de nuevo
+            if tid == cara:
+                cara, reserva = None, self.reserva
             if self.reunion and not b.reunion:
                 self.cmd(c="reunion", e=[b.id], x=self.reunion[0] // 16, y=self.reunion[1] // 16)
+
+    def _tropa_cara(self):
+        """La pieza de artillería o el héroe para el que se ahorra (None si no hace falta ninguno).
+        Si faltan los dos se alternan: una pieza, un héroe, otra pieza..."""
+        j = self.j
+        pieza = self._pieza()
+        heroe = self._heroe()
+        cara = pieza or heroe
+        if pieza is not None and heroe is not None:
+            heroes = sum(1 for h in j.heroes if self.m.cat.unidades[h].capa == TIERRA)
+            cara = pieza if self._piezas() <= heroes else heroe
+        # con la población en el máximo del juego no cabría: no se ahorra en vano
+        if cara is not None and j.pob_max >= self.m.cat.poblacion_maxima \
+                and j.pob_usada + self.m.cat.unidades[cara].poblacion > j.pob_max:
+            return None
+        return cara
+
+    def _piezas(self):
+        return sum(self._contar(t) for t in ARTILLERIA)
+
+    def _pieza(self):
+        """La próxima pieza del parque de artillería, o None si no hay parque o ya están las que hacen
+        falta: la primera y una más por cada POB_POR_PIEZA de las demás tropas, hasta la cuota de la
+        dificultad. Se sortea una sola vez y se mantiene hasta formarla: así se ahorra para ella."""
+        j = self.j
+        if not j.tiene("parque_artilleria"):
+            return None
+        tropa = sum(u.tipo.poblacion for u in self.ejercito if u.tipo.id not in ARTILLERIA)
+        if self._piezas() >= min(self.dif["artilleria"], 1 + tropa // POB_POR_PIEZA):
+            return None
+        if self.pieza is None:
+            opciones = [t for t in ARTILLERIA if t in j.faccion.unidades]
+            if not opciones:
+                return None
+            self.pieza = opciones[self.azar.entero(len(opciones))]
+        return self.pieza
+
+    def _heroe(self):
+        """El primer héroe de tierra de la nación que no está en campaña (None sin Estado Mayor)."""
+        j = self.j
+        if not j.tiene("estado_mayor"):
+            return None
+        for h in j.faccion.heroes:
+            if self.m.cat.unidades[h].capa == TIERRA and h not in j.heroes:
+                return h
+        return None
 
     def _eleccion_barracas(self, inf):
         j = self.j
