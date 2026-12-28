@@ -788,6 +788,170 @@ def test_repeticion_reproduce_partida():
 
 
 # ----------------------------------------------------------------------
+# IA: el dinero de las obras encargadas y la batería de artillería
+
+def _base_de_la_ia(infantes=0, dificultad="dificil"):
+    """La IA del jugador 0 con sus obras hechas hasta el parque de artillería y su infantería junto
+    al cuartel, que no sale al ataque."""
+    from salitre.ia.ia import IA
+    m = U.mundo(U.mapa_llano(80, 80))
+    for tid, tx, ty in (("barracas", 14, 18), ("maestranza", 18, 18), ("caballeriza", 22, 18),
+                        ("central_telegrafos", 27, 18), ("parque_artilleria", 31, 18)):
+        m.crear_edificio(0, tid, tx, ty, construido=True)
+    for k in range(6):
+        m.crear_edificio(0, "deposito", 14 + 3 * k, 22, construido=True)
+    for k in range(infantes):
+        _unidad(m, 0, "infante", 14 + k % 10, 26 + k // 10)
+    ia = IA(m, 0, dificultad)
+    ia.umbral = 999
+    ia._censo()
+    ia._preparar()
+    return m, ia
+
+
+def _turno_de_produccion(ia):
+    """Una vuelta de la producción de la IA, sin el plan de obras."""
+    ia._censo()
+    ia.gasto = ia._comprometido()
+    ia.reserva = (0, 0)
+    ia.reserva_pieza = False
+    ia._produccion()
+
+
+def test_ia_guarda_el_dinero_de_la_obra_mientras_el_trabajador_camina():
+    # el mundo cobra la obra cuando el trabajador llega: antes la IA gastaba ese dinero mientras
+    # caminaba, al llegar faltaba y la obra no empezaba (así no pasaba de la central de telégrafos)
+    from salitre.ia.ia import IA
+    m = U.mundo(U.mapa_llano(80, 80))
+    ia = IA(m, 0, "dificil")
+    j = m.jugadores[0]
+    j.dinero = 200
+    trab = U.de(m, 0, "trabajador")[0]
+    m.comando(0, {"c": "construir", "u": [trab.id], "e": "barracas", "tx": 15, "ty": 13})
+    m.paso()
+    ia._censo()
+    assert ia._comprometido() == list(j.stats["barracas"].costo)
+    faltas = []
+    for _ in range(30 * S):
+        ia.actualizar()
+        m.paso()
+        faltas += [ev for p, ev in m.eventos if p == 0 and ev[0] == "err" and ev[1].startswith("Falta")]
+    assert not faltas
+    obra = [b for b in U.de(m, 0, "barracas") if (b.tx, b.ty) == (15, 13)]
+    assert obra, "la obra empezó: el dinero estaba guardado"
+    assert len(U.de(m, 0, "trabajador")) + ia.en_cola.get("trabajador", 0) > 6   # y el resto sí se gastó
+
+
+def test_dos_ia_no_se_quedan_sin_dinero_al_llegar_a_la_obra():
+    from salitre.ia.ia import IA
+    m = U.mundo(U.mapa_llano(80, 80), semilla=99)
+    ias = [IA(m, 0, "dificil"), IA(m, 1, "dificil")]
+    faltas = []
+    for _ in range(4 * 60 * S):
+        for ia in ias:
+            ia.actualizar()
+        m.paso()
+        faltas += [ev for _p, ev in m.eventos if ev[0] == "err" and ev[1].startswith("Falta")]
+    assert not faltas            # con la IA anterior: 7 y 10 en estos cuatro minutos
+    assert not ias[0].vetados and not ias[1].vetados
+
+
+def test_ia_arma_su_bateria_segun_la_tropa():
+    m, ia = _base_de_la_ia(infantes=7)
+    assert ia._pieza_que_falta() is None            # con menos de ocho de tropa, ninguna pieza
+    _unidad(m, 0, "infante", 24, 28)
+    ia._censo()
+    assert ia._pieza_que_falta() == "canon_campana"  # la primera, un cañón de campaña
+    # cada pieza pide diez de tropa más; la mezcla: dos cañones de campaña por cada
+    # ametralladora y cada cañón de montaña
+    esperadas = ["gatling", "artilleria_montana", "canon_campana"]
+    for k, tid in enumerate(["canon_campana"] + esperadas[:2]):
+        _unidad(m, 0, tid, 40 + 2 * k, 30)
+        ia._censo()
+        assert ia._pieza_que_falta() is None, f"con {k + 1} piezas y {8 + 10 * k} de tropa basta"
+        for n in range(10):
+            _unidad(m, 0, "infante", 14 + n, 30 + k)
+        ia._censo()
+        assert ia._pieza_que_falta() == esperadas[k]
+    _unidad(m, 0, "canon_campana", 48, 30)
+    for n in range(20):
+        _unidad(m, 0, "infante", 14 + n % 10, 34 + n // 10)
+    ia._censo()
+    assert ia._pieza_que_falta() is None                 # Veterano: una batería de cuatro piezas
+    assert _base_de_la_ia(infantes=60, dificultad="facil")[1]._pieza_que_falta() is None   # Recluta, sin artillería
+
+
+def test_ia_ahorra_para_la_pieza_y_la_forma_en_el_parque():
+    m, ia = _base_de_la_ia(infantes=12)
+    j = m.jugadores[0]
+    parque = U.de(m, 0, "parque_artilleria")[0]
+    barracas = U.de(m, 0, "barracas")[0]
+    # sin el dinero del cañón (300 $ y 200 de agua) la IA lo guarda: las barracas no forman nada
+    j.dinero, j.agua = 290, 500
+    _turno_de_produccion(ia)
+    m.paso()
+    assert ia.reserva == j.stats["canon_campana"].costo and ia.reserva_pieza
+    assert not parque.cola and not barracas.cola
+    j.dinero = 360
+    _turno_de_produccion(ia)
+    m.paso()
+    assert [item[1] for item in parque.cola] == ["canon_campana"]
+    assert not ia.reserva_pieza
+
+
+def test_ia_no_ocupa_el_parque_en_investigar_si_le_faltan_piezas():
+    m, ia = _base_de_la_ia(infantes=12)
+    j = m.jugadores[0]
+    j.dinero = j.agua = 99999
+    parque = U.de(m, 0, "parque_artilleria")[0]
+
+    def investigar(vueltas=16):
+        for _ in range(vueltas):
+            ia._censo()
+            ia.gasto = [0, 0]
+            ia.reserva = (0, 0)
+            ia._investigar()
+            m.paso()
+
+    investigar()
+    assert not parque.cola                  # alza de mira y manivela rápida, después de la pieza
+    assert any(b.cola for b in U.de(m, 0, "maestranza"))
+    _unidad(m, 0, "canon_campana", 40, 30)  # la batería que le toca (doce de tropa: una pieza)
+    investigar()
+    assert [item[1] for item in parque.cola] == ["alza_mira"]
+
+
+def test_ia_lleva_la_artilleria_detras_del_frente():
+    from math import isqrt
+    from salitre.sim.entidades import ATACAR_MOVER
+    m, ia = _base_de_la_ia()
+    frente = [_unidad(m, 0, "infante", 50 + k % 4, 50 + k // 4) for k in range(8)]
+    piezas = {tid: _unidad(m, 0, tid, 44, 40 + 3 * k)
+              for k, tid in enumerate(("canon_campana", "gatling", "artilleria_montana"))}
+    ia._censo()
+    ia.atacando = {u.id for u in frente} | {u.id for u in piezas.values()}
+    ia._militar()
+    m.paso()
+    cx = sum(u.x for u in frente) // len(frente)
+    cy = sum(u.y for u in frente) // len(frente)
+    bx, by = ia.base
+    lejos_base = isqrt((cx - bx) ** 2 + (cy - by) ** 2)
+    for tid, u in piezas.items():
+        o = u.orden
+        assert o is not None and o.tipo == ATACAR_MOVER, tid
+        # cada pieza, detrás del frente (del lado de la base) a su alcance menos seis casillas: con
+        # los bonos de Chile, el cañón de campaña a siete, el de montaña a tres y la ametralladora a una
+        atras = max(1, u.st.alcance // TILE - 6)
+        d = isqrt((o.x - cx) ** 2 + (o.y - cy) ** 2)
+        assert abs(d - atras * TILE) <= TILE, (tid, d / TILE, atras)
+        assert isqrt((o.x - bx) ** 2 + (o.y - by) ** 2) < lejos_base, tid
+    # la infantería sigue al blanco enemigo; las piezas no se adelantan a ella
+    blanco = ia._blanco_enemigo()
+    for u in frente:
+        assert u.orden is not None and abs(u.orden.x - blanco.x) < 8 * TILE
+
+
+# ----------------------------------------------------------------------
 # Sed y carretas de agua, formaciones, dispersión de la artillería y cobertura del terreno
 
 def _de_terreno(caracter, marcas=()):

@@ -2,8 +2,10 @@
 
 Juega con las mismas reglas que una persona: solo actúa mediante comandos
 (los mismos que envía el cliente), que el mundo valida. Lleva la economía
-(trabajadores, molinos, depósitos y expansiones), sigue un orden de
-construcción por niveles tecnológicos, forma un ejército mixto, investiga,
+(trabajadores, molinos, depósitos y expansiones, guardando el dinero de cada
+obra encargada hasta que empieza), sigue un orden de construcción por niveles
+tecnológicos, forma un ejército mixto con su batería de artillería (que marcha
+detrás de la infantería, cada pieza según su alcance), investiga,
 defiende su base, ataca por oleadas cada vez mayores, usa las habilidades de
 sus héroes, lleva ambulancias que montan hospitales de sangre detrás de su
 frente y carretas de agua con la columna en la pampa, forma a su infantería
@@ -18,17 +20,29 @@ from ..sim.azar import Azar
 from ..sim.constantes import AGUA, TICKS, TIERRA, TILE
 from ..sim.entidades import ATACAR_MOVER, CARGAR, CONSTRUIR, RECOLECTAR, REPARAR
 
+# "artilleria": cuántas piezas lleva a la vez (una sección en Soldado de línea, una batería en Veterano)
 DIFICULTADES = {
     "facil": {"nombre": "Recluta", "periodo": 24, "trabajadores": 12, "ataque": 12, "incremento": 6,
               "barracas": 1, "investiga": False, "expandir": False, "obras": 1, "agua": 2,
-              "habilidades": False, "ambulancias": 0, "carretas": 1, "formaciones": False},
+              "habilidades": False, "ambulancias": 0, "carretas": 1, "formaciones": False, "artilleria": 0},
     "normal": {"nombre": "Soldado de línea", "periodo": 12, "trabajadores": 18, "ataque": 20,
                "incremento": 8, "barracas": 2, "investiga": True, "expandir": True, "obras": 2,
-               "agua": 3, "habilidades": True, "ambulancias": 1, "carretas": 1, "formaciones": True},
+               "agua": 3, "habilidades": True, "ambulancias": 1, "carretas": 1, "formaciones": True,
+               "artilleria": 2},
     "dificil": {"nombre": "Veterano de la campaña", "periodo": 6, "trabajadores": 22, "ataque": 24,
                 "incremento": 10, "barracas": 3, "investiga": True, "expandir": True, "obras": 3,
-                "agua": 3, "habilidades": True, "ambulancias": 2, "carretas": 2, "formaciones": True},
+                "agua": 3, "habilidades": True, "ambulancias": 2, "carretas": 2, "formaciones": True,
+                "artilleria": 4},
 }
+
+# Piezas del parque de artillería y su peso en la batería: dos cañones de campaña (alcance para
+# batir obras y columnas) por cada ametralladora (contra la infantería que se acerca) y cada
+# cañón de montaña (más barato y liviano).
+MEZCLA_PIEZAS = (("canon_campana", 2), ("gatling", 1), ("artilleria_montana", 1))
+# la artillería apoya a la tropa, no la reemplaza: la primera pieza llega con ocho de población del
+# resto del ejército y cada diez más suman otra (hasta el cupo de la dificultad)
+TROPA_PRIMERA_PIEZA = 8
+TROPA_POR_PIEZA = 10
 
 # (edificio, trabajadores mínimos, cantidad deseada)
 ORDEN_CONSTRUCCION = [
@@ -79,6 +93,7 @@ class IA:
         self.zonas_mineras = []
         self.expansiones = []
         self.reserva = (0, 0)
+        self.reserva_pieza = False      # la reserva es la de una pieza de artillería
         self._cache_lugar = {}
         self.gasto = [0, 0]
         self.vetados = set()
@@ -95,10 +110,10 @@ class IA:
         if (m.tick + self.p * 3) % self.dif["periodo"]:
             return
         self._cache_lugar = {}
-        self.gasto = [0, 0]
         self._censo()
         if not self.cgs and not self.trabajadores:
             return
+        self.gasto = self._comprometido()
         if not self._preparado:
             self._preparar()
         self._revisar_pedidos()
@@ -124,6 +139,20 @@ class IA:
     def _gastar(self, costo):
         self.gasto[0] += costo[0]
         self.gasto[1] += costo[1]
+
+    def _comprometido(self):
+        """Lo que cuestan las obras encargadas que aún no empiezan. El mundo cobra la obra cuando
+        el trabajador llega al sitio: si ese dinero se gastara mientras camina, al llegar faltaría
+        y la obra no empezaría nunca (así la IA no pasaba de la central de telégrafos)."""
+        stats = self.j.stats
+        dinero = agua = 0
+        for u in self.unidades:
+            o = u.orden
+            if o is not None and o.tipo == CONSTRUIR and u.fase == 0 and o.dato in stats:
+                costo = stats[o.dato].costo
+                dinero += costo[0]
+                agua += costo[1]
+        return [dinero, agua]
 
     # ------------------------------------------------------------------
     def _censo(self):
@@ -280,6 +309,7 @@ class IA:
         if en_curso >= self.dif["obras"]:
             return
         self.reserva = (0, 0)
+        self.reserva_pieza = False
         n_trab = len(self.trabajadores)
         if self.naval is not None and self._contar("muelle") < 1 and j.tiene("maestranza"):
             costo = j.stats["muelle"].costo
@@ -378,7 +408,8 @@ class IA:
                 del self.pedidos[uid]
             elif not sigue or u.fase >= 1:
                 levantado = any(b.tipo.id == tid and b.tx == tx and b.ty == ty for b in self.edificios)
-                if not levantado and not sigue:
+                # si no alcanzó el dinero, el lugar sirve: se vuelve a intentar ahí
+                if not levantado and not sigue and self.j.puede_pagar(self.j.stats[tid].costo):
                     self.vetados.add((tid, tx, ty))
                 del self.pedidos[uid]
 
@@ -526,7 +557,15 @@ class IA:
     def _produccion(self):
         j = self.j
         fac = j.faccion
-        if self.reserva == (0, 0) and j.tiene("estado_mayor"):
+        if self.reserva_pieza:
+            # lo ahorrado para la pieza en la vuelta anterior: se decide de nuevo ahora
+            self.reserva = (0, 0)
+            self.reserva_pieza = False
+        # orden de compra: la primera pieza, un héroe, el resto de la batería y los demás héroes
+        en_tierra = any(self.m.cat.unidades[h].capa == TIERRA for h in j.heroes)
+        piezas = sum(self._contar(tid) for tid, _peso in MEZCLA_PIEZAS)
+        if self.reserva == (0, 0) and j.tiene("estado_mayor") and \
+                (self._pieza_que_falta() is None or (piezas and not en_tierra)):
             for h in fac.heroes:
                 if self.m.cat.unidades[h].capa == TIERRA and h not in j.heroes:
                     self.reserva = j.stats[h].costo
@@ -535,6 +574,13 @@ class IA:
         planifica = j.dinero < 150 and len(self.obras) == 0 and self._contar("barracas") == 0
         if planifica:
             return
+        # la artillería va primero: si no alcanza, se ahorra para la pieza y las barracas no se
+        # llevan ese dinero (formar infantería es más barato y, si no, siempre ganaba)
+        pieza = self._pieza_deseada()
+        if pieza is not None and not self._formar_pieza(pieza) and self.reserva == (0, 0) \
+                and j.pob_usada + self.m.cat.unidades[pieza].poblacion <= j.pob_max:
+            self.reserva = j.stats[pieza].costo
+            self.reserva_pieza = True
         for b in self.edificios:
             if not b.construido or len(b.cola) >= 2 or b.sabotaje_hasta > self.m.tick:
                 continue
@@ -547,15 +593,12 @@ class IA:
                 if "baqueano" in fac.unidades and self._contar("baqueano") < 2:
                     opciones = ["baqueano"]
                 tid = opciones[self.azar.entero(len(opciones))] if opciones else None
-            elif t == "parque_artilleria":
-                opciones = ["artilleria_montana", "canon_campana", "gatling"]
-                tid = opciones[self.azar.entero(3)]
             elif t == "estado_mayor":
                 for h in fac.heroes:
                     ht = self.m.cat.unidades[h]
                     if ht.capa == TIERRA and h not in j.heroes:
                         tid = h
-                        if self.reserva == j.stats[h].costo:
+                        if self.reserva == j.stats[h].costo and not self.reserva_pieza:
                             self.reserva = (0, 0)
                         break
                 if tid is None and self._contar("espia") < 1:
@@ -590,6 +633,50 @@ class IA:
             if self.reunion and not b.reunion:
                 self.cmd(c="reunion", e=[b.id], x=self.reunion[0] // 16, y=self.reunion[1] // 16)
 
+    def _pieza_que_falta(self):
+        """La pieza que le falta a la batería (la que más falta según su peso en la mezcla; a igualdad,
+        la primera), o None si está completa según la dificultad y la tropa que la acompaña."""
+        cupo = self.dif.get("artilleria", 0)
+        if not cupo or not self.por_tipo.get("parque_artilleria"):
+            return None
+        fac = self.j.faccion
+        mezcla = [(tid, peso) for tid, peso in MEZCLA_PIEZAS if tid in fac.unidades]
+        piezas = {tid: self._contar(tid) for tid, _peso in mezcla}
+        tropa = sum(u.tipo.poblacion for u in self.ejercito
+                    if u.tipo.arma is not None and u.tipo.categoria != "artilleria")
+        if tropa < TROPA_PRIMERA_PIEZA or not mezcla:
+            return None
+        if sum(piezas.values()) >= min(cupo, 1 + (tropa - TROPA_PRIMERA_PIEZA) // TROPA_POR_PIEZA):
+            return None
+        k = min(range(len(mezcla)), key=lambda i: (piezas[mezcla[i][0]] * 12 // mezcla[i][1], i))
+        return mezcla[k][0]
+
+    def _pieza_deseada(self):
+        """La pieza que toca formar ahora, o None si no hay parque libre o la batería está completa."""
+        t = self.m.tick
+        if not any(b.construido and not b.cola and b.sabotaje_hasta <= t
+                   for b in self.por_tipo.get("parque_artilleria", [])):
+            return None
+        return self._pieza_que_falta()
+
+    def _formar_pieza(self, tid):
+        """Encarga la pieza en el parque libre; False si falta dinero o población."""
+        j = self.j
+        ut = self.m.cat.unidades[tid]
+        costo = j.stats[tid].costo
+        if not j.requisitos(ut) or j.pob_usada + ut.poblacion > j.pob_max \
+                or not self._puedo((costo[0] + self.reserva[0], costo[1] + self.reserva[1])):
+            return False
+        t = self.m.tick
+        b = next(b for b in self.por_tipo["parque_artilleria"]
+                 if b.construido and not b.cola and b.sabotaje_hasta <= t)
+        self.cmd(c="entrenar", e=[b.id], t=tid)
+        self._gastar(costo)
+        self.en_cola[tid] = self.en_cola.get(tid, 0) + 1
+        if self.reunion and not b.reunion:
+            self.cmd(c="reunion", e=[b.id], x=self.reunion[0] // 16, y=self.reunion[1] // 16)
+        return True
+
     def _eleccion_barracas(self, inf):
         j = self.j
         fac = j.faccion
@@ -619,6 +706,8 @@ class IA:
                 continue
             if any(not j.tiene(r) for r in mej.requisitos):
                 continue
+            if mej.edificio == "parque_artilleria" and self._pieza_que_falta() is not None:
+                continue        # el parque forma primero las piezas: investigar lo tendría parado
             eds = [b for b in self.por_tipo.get(mej.edificio, []) if b.construido and not b.cola]
             reserva = (mej.costo[0] + self.reserva[0], mej.costo[1] + self.reserva[1])
             if not eds or not self._puedo(reserva):
@@ -712,9 +801,10 @@ class IA:
             self.atacando.update(ids)
             self.oleadas += 1
             self.umbral = min(120, self.umbral + self.dif["incremento"])
-        # quienes ya atacan y quedaron sin orden siguen al próximo blanco
-        ociosos = [i for i in self.atacando
-                   if (u := m.entidad(i)) is not None and u.orden is None and not u.objetivo]
+        # las piezas van detrás del frente; quienes ya atacan y quedaron sin orden siguen al próximo blanco
+        apoyo = self._artilleria()
+        ociosos = [i for i in self.atacando if i not in apoyo
+                   and (u := m.entidad(i)) is not None and u.orden is None and not u.objetivo]
         if ociosos:
             self.cmd(c="atacar_mover", u=ociosos, x=blanco.x // 16, y=blanco.y // 16)
         # los que esperan se juntan en el punto de reunión
@@ -775,13 +865,38 @@ class IA:
                 self.cmd(c="mover", u=[u.id], x=px // 16, y=py // 16)
 
     def _frente(self):
-        """La tropa que ataca (en tierra) y su centro; el centro es None si son menos de cuatro."""
+        """La tropa que ataca (en tierra, sin las piezas de artillería que la apoyan desde atrás) y
+        su centro; el centro es None si son menos de cuatro."""
         m = self.m
         frente = [u for i in sorted(self.atacando) if (u := m.entidad(i)) is not None
-                  and u.vivo and u.capa == TIERRA and not u.dentro]
+                  and u.vivo and u.capa == TIERRA and not u.dentro and u.tipo.categoria != "artilleria"]
         if len(frente) < 4:
             return frente, None
         return frente, (sum(u.x for u in frente) // len(frente), sum(u.y for u in frente) // len(frente))
+
+    def _artilleria(self):
+        """Las piezas que van al ataque marchan detrás de la infantería, cada una a la distancia del
+        frente que le deja batir al enemigo por encima de la propia tropa: el cañón de campaña, de
+        más alcance, más atrás; la ametralladora, casi en la línea. Mientras bate un blanco no se la
+        mueve: la simulación la emplaza al abrir fuego y la engancha al marchar. Devuelve las que
+        lleva así (sin frente, las piezas siguen al blanco como el resto)."""
+        t = self.m.tick
+        _frente, centro = self._frente()
+        if centro is None:
+            return set()
+        apoyo = set()
+        for u in self.ejercito:
+            if u.tipo.categoria != "artilleria" or u.id not in self.atacando:
+                continue
+            apoyo.add(u.id)
+            if u.objetivo or u.emplazando or t - u.disparo_t < TICKS * 4:
+                continue
+            px, py = self._detras(centro, max(1, u.st.alcance // TILE - 6))
+            o = u.orden
+            if (u.x - px) ** 2 + (u.y - py) ** 2 > (3 * TILE) ** 2 and \
+                    (o is None or (o.x - px) ** 2 + (o.y - py) ** 2 > (3 * TILE) ** 2):
+                self.cmd(c="atacar_mover", u=[u.id], x=px // 16, y=py // 16)
+        return apoyo
 
     def _detras(self, centro, casillas):
         """Un punto 'casillas' detrás de 'centro', del lado de la base."""
