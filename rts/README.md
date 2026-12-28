@@ -332,11 +332,11 @@ de tiro en el cañón de montaña y 0,05 en el de campaña).
 
 **La IA forma su artillería** desde que levanta el parque (entre los minutos 7 y 9):
 una sección de dos piezas en *Soldado de línea* y una batería de cuatro en
-*Veterano de la campaña* (*Recluta* no lleva artillería). Arma la batería con
-dos cañones de campaña por cada ametralladora y cada cañón de montaña, a razón
-de una pieza por cada diez soldados, y la lleva al ataque detrás de su
-infantería: el cañón de campaña, de más alcance, más atrás, y la ametralladora,
-casi en la línea.
+*Veterano de la campaña*; *Recluta* levanta el parque hacia el minuto 12 y lleva
+un solo cañón de campaña. Arma la batería con dos cañones de campaña por cada
+ametralladora y cada cañón de montaña, a razón de una pieza por cada diez
+soldados, y la lleva al ataque detrás de su infantería: el cañón de campaña, de
+más alcance, más atrás, y la ametralladora, casi en la línea.
 
 ### Veteranía: la tropa aprende combatiendo
 

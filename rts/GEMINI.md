@@ -24,7 +24,7 @@ Todas las rutas son relativas a `rts/`, salvo que se indique otra cosa.
 | **Tamaño** | Unas 21 400 líneas en `salitre/`: cliente 10 700, simulación 5 600, servidor 2 000, contenido 1 300, IA 1 100, red 580. Además, 3 100 líneas de pruebas y 3 400 de herramientas. |
 | **Cómo se arranca** | `python -m salitre` abre el juego (opciones: `--conectar HOST[:PUERTO]`, `--nombre`, `--version`). `python -m salitre --servidor` arranca el servidor dedicado, con las opciones `--host 0.0.0.0 --puerto 47800 --nombre … --sin-invitados --sin-lan --bd ruta --detallado`; con `--local --padre PID` es el servidor privado del cliente 3D. |
 | **Cliente 3D** | `rts/godot/`: el cliente en **Godot 4.7** (GDScript, unas 13 000 líneas), **el juego principal de los instaladores desde la 0.14.0**; el de pygame viaja con él como *versión clásica* (§10.1, hecho en cuatro fases). Usa el mismo servidor, protocolo y datos; desde las fuentes se abre con `godot --path godot`. |
-| **Pruebas** | `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest -q` corre 92 pruebas en unos 5 minutos (9 de ellas necesitan Godot y se omiten sin `SALITRE_GODOT`). La revisión estática es `python -m pyflakes salitre herramientas instalador docker tests`. |
+| **Pruebas** | `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest -q` corre 99 pruebas en unos 5 minutos (9 de ellas necesitan Godot y se omiten sin `SALITRE_GODOT`). La revisión estática es `python -m pyflakes salitre herramientas instalador docker tests`. |
 | **Integración continua** | `.github/workflows/rts.yml`, en la raíz del repositorio: pruebas en Linux, Windows y macOS; el cliente 3D probado y exportado para los tres sistemas; instalador de Windows (PyInstaller + Inno Setup), `.app` y `.dmg` universal y versión portátil para Linux, cada uno con los dos clientes y el servidor, probados; imagen Docker del servidor. |
 | **Idioma** | Todo en **español**: identificadores, datos, textos, comentarios, documentación y mensajes de commit. Los identificadores van sin tildes ni eñe: `dueno`, `danio`, `tamano`, `campana` (= campaña). |
 
@@ -906,7 +906,7 @@ En los dos casos, el cliente se conecta a él igual que a uno remoto.
 3. `_trabajadores_ociosos`
 4. `_entrenar_trabajadores`
 5. `_suministro`
-6. `_construcciones` (sigue `ORDEN_CONSTRUCCION`)
+6. `_construcciones` (sigue su `plan_de_obras`, sacado de `ORDEN_CONSTRUCCION`)
 7. `_produccion`
 8. `_investigar` (sigue `INVESTIGACIONES`)
 9. `_militar`
@@ -914,7 +914,7 @@ En los dos casos, el cliente se conecta a él igual que a uno remoto.
 
 **`_militar`** cuida a los veteranos (`_cuidar_veteranos` → comando `replegar`), ataca por oleadas que crecen con `incremento`, usa la ambulancia (`_ambulancias`), lleva las carretas de agua (`_carretas`) y la artillería (`_artilleria`), elige la formación de su infantería (`_formaciones`) y desembarca por mar (`_operacion_naval`).
 
-**`DIFICULTADES`** fija para cada nivel: trabajadores, umbral de ataque, barracas, si investiga, si se expande, cuántas obras, si usa habilidades, cuántas `ambulancias` lleva (0, 1 o 2), cuántas `carretas` de agua (1, 1 o 2), si usa `formaciones` (no en fácil) y cuántas piezas de `artilleria` lleva a la vez (0, 2 o 4: ninguna en Recluta, una sección en Soldado de línea, una batería en Veterano).
+**`DIFICULTADES`** fija para cada nivel: trabajadores, umbral de ataque, barracas, si investiga, si se expande, cuántas obras, si usa habilidades, cuántas `ambulancias` lleva (0, 1 o 2), cuántas `carretas` de agua (1, 1 o 2), si usa `formaciones` (no en fácil) y cuántas piezas de `artilleria` lleva a la vez (1, 2 o 4: una sola en Recluta, una sección en Soldado de línea, una batería en Veterano) y la `ultima_obra` de su plan (`parque_artilleria` en fácil; `None`, el plan entero, en normal y difícil).
 
 **Dinero de las obras** (`_comprometido`, `_revisar_pedidos`)
 - El mundo cobra una obra cuando el trabajador **llega** al sitio (`Mundo.iniciar_construccion`), no cuando recibe la orden. La IA cuenta ese costo como gastado mientras el trabajador camina; si no, lo gastaría en tropa y al llegar faltaría.
@@ -928,6 +928,27 @@ En los dos casos, el cliente se conecta a él igual que a uno remoto.
 - **El parque no investiga** (alza de mira, manivela rápida) mientras le falte una pieza: tenerlo ocupado atrasaba la batería varios minutos.
 - **En el ataque**, las piezas marchan detrás de la infantería (`_frente` ya no las cuenta en el centro del frente), cada una a su alcance menos 6 casillas hacia la base (con los bonos de Chile: el cañón de campaña a 7, el de montaña a 3 y la ametralladora a 1). Mientras bate un blanco (o disparó hace menos de 4 s) no se la mueve. Emplazar y enganchar los hace la simulación: el cañón de campaña se emplaza al abrir fuego y se engancha al recibir una orden de marcha.
 - La categoría `artilleria` distingue a las piezas: la clase de blindaje `artilleria` también la tienen la ambulancia y la carreta de agua.
+
+**Plan de obras** (`plan_de_obras`, `self.plan`)
+- Cada dificultad sigue `ORDEN_CONSTRUCCION` hasta su `ultima_obra`, y ninguna obra le pide más trabajadores de los que forma: el mínimo se rebaja a `trabajadores` y la obra queda marcada como rebajada. Las rebajadas esperan a la barraca de más, la que `_construcciones` levanta con más de 700 $ en caja.
+- Así Fácil (12 trabajadores) abre como antes (barracas, molino, hospital y la segunda barraca hacia el minuto 5) y después sigue el mismo camino hasta el parque: barracón, maestranza, caballeriza, segundo molino si hay pozo, Central de Telégrafos y parque, sin Estado Mayor ni reducto. Antes esas obras le pedían de 13 a 17 trabajadores y casi nunca pasaba del hospital. En Islas de Chincha levanta además el muelle, que pide la maestranza.
+- Con `artilleria` 1 lleva una sola pieza, siempre un cañón de campaña (el primero de `MEZCLA_PIEZAS`), que llega como las demás con 8 de población de tropa. Si la pierde, forma otra.
+- A Normal y a Difícil el plan no les cambia: en Normal solo baja el mínimo de la tercera barraca, que con dos no levanta. Sus 30 duelos de campo y sus 2 navales de la medición de abajo dan exactamente lo mismo con el plan y sin él.
+
+**Medición de Fácil** (sobre la base con la artillería de `248cb97`, con el plan de obras y sin él): duelos de 20 minutos como los de `herramientas/duelo_ia.py`, Chile contra Perú, semillas 1879, 1880 y 2024, en Alto de la Alianza, Cuatro Naciones, Morro de Arica, Pampa del Tamarugal y Quebrada de Tarapacá. Fueron 15 duelos Fácil contra Fácil (30 IA) y 30 de Fácil contra Normal, en los dos puestos.
+
+| IA de Fácil contra Fácil | Sin el plan | Con el plan |
+|---|---|---|
+| Parque de Artillería terminado | 1 de 30, minuto 14,9 | 20 de 30, minuto 12,1 |
+| Con su pieza | 0 de 30 | 19 de 30 (la primera hacia el minuto 13,6) |
+| Dinero en caja, medio (máximo) | 1 739 $ (4 470 $) | 817 $ (4 150 $) |
+| Salitre recogido hasta el minuto 10 | 6 480 | 6 260 |
+| Fin medio del duelo | minuto 15,4 (2 de 15 sin vencedor) | minuto 17,3 (7 de 15 sin vencedor) |
+
+- El 3 % menos de salitre es el tiempo de las obras nuevas: en tres de esos duelos, hasta el minuto 10, cada IA pasó unos 290 segundos-trabajador más en obras, unos 110 más en el agua y unos 360 menos en el salitre.
+- Contra Normal, Fácil le ganó 1 de los 30 duelos (antes, ninguno) y terminó el parque en 3.
+- En Islas de Chincha (9 duelos: Fácil contra Fácil y contra Normal en los dos puestos), 10 de las 12 IA de Fácil terminan el parque (minuto 13,2) y forman su pieza; antes, ninguna. La caja máxima baja de 2 690–4 055 $ a 945–1 790 $.
+- Los máximos de caja con el plan están en Morro de Arica, el mapa con menos agua para Fácil. En el de 4 150 $ (semilla 2024, Chile), el enemigo destruye el molino hacia el minuto 6 y la maestranza queda a medio levantar, sin trabajador, desde el 7. Como Fácil hace una obra por vez, ya no reconstruye el molino; sin agua, las barracas eligen la cantinera y se quedan paradas con el dinero en caja. No es la reserva de la pieza: está en cero todo ese tiempo. Ver §14, punto 3.
 
 **Carretas de agua** (`_carretas`)
 - Se forman en el depósito si al menos el 10 % de las casillas pisables del mapa es pampa o salar (`calor_mapa`, calculado en `_preparar`) y el ejército tiene seis o más.
@@ -1063,7 +1084,7 @@ Para medir el efecto, deje a la IA contra la IA sin red, como en `test_determini
 1. Escriba la entrada en `datos/edificios.json`: `tamano`, `menu` y `atajo` libre dentro de su menú.
 2. Agréguelo a `facciones.json`.
 3. Dibújelo en `cliente/graficos/edificios.py` (`dibujar_edificio`, según `sprite.forma`) y, para el cliente 3D, en `godot/codigo/mundo/modelos.gd` (`_obra`, según la forma; sin rama propia sale una casa genérica de su planta).
-4. Si la IA debe construirlo, agréguelo a `ORDEN_CONSTRUCCION`.
+4. Si la IA debe construirlo, agréguelo a `ORDEN_CONSTRUCCION`. Fácil solo sigue ese orden hasta su `ultima_obra` (el Parque de Artillería): lo que vaya después, Fácil no lo levanta.
 5. Escriba una prueba.
 
 **Agregar una mejora:** `datos/mejoras.json` más el `investiga` del edificio. Si sus efectos usan campos existentes, no hace falta tocar código.
@@ -1110,11 +1131,11 @@ python -m pyflakes salitre herramientas instalador docker tests
 python -m pytest -q tests/test_simulacion.py -k camilleros   # una parte
 ```
 
-**Las 92 pruebas, por archivo**
+**Las 99 pruebas, por archivo**
 
 | Archivo | Qué cubre |
 |---|---|
-| `test_simulacion.py` | Economía, obras, combate, curación, auras, habilidades, minas, artillería, altura, transporte, trincheras, guarniciones, veteranía, heridos y camilleros (caminos por tramos, islas, puestos), ambulancia, instrucción, veteranos que llegan con el cuartel, retirada, llegada en tren o carreta, sed y golpe de calor, carreta de agua, guarnición que bebe en el cuartel, formaciones (y el cuadro contra la carga), dispersión de la artillería en enteros y su determinismo, cobertura, la IA (el dinero de las obras encargadas, dos IA sin «Falta dinero», su batería según la tropa, la reserva para la pieza, el parque que no investiga mientras falte una y las piezas detrás del frente), determinismo y repeticiones. |
+| `test_simulacion.py` | Economía, obras, combate, curación, auras, habilidades, minas, artillería, altura, transporte, trincheras, guarniciones, veteranía, heridos y camilleros (caminos por tramos, islas, puestos), ambulancia, instrucción, veteranos que llegan con el cuartel, retirada, llegada en tren o carreta, sed y golpe de calor, carreta de agua, guarnición que bebe en el cuartel, formaciones (y el cuadro contra la carga), dispersión de la artillería en enteros y su determinismo, cobertura, la IA (el dinero de las obras encargadas, dos IA sin «Falta dinero», su batería según la tropa, la reserva para la pieza, el parque que no investiga mientras falte una y las piezas detrás del frente; el plan de obras de Fácil, que llega al parque), determinismo y repeticiones. |
 | `test_contenido.py` | Catálogo, reglas de población, héroes por nación, mapas oficiales y campaña. |
 | `test_red.py` | Protocolo, huella, cuentas, partida de dos jugadores por TCP con ELO, escaramuza y reconexión, veteranos de la campaña y serie de campaña en red. |
 | `test_cliente.py` | Todas las pantallas, escaramuza, ambulancia en el cliente, formaciones, sed, carreta y viento en el cliente, volumen, casas fuertes, campaña, multijugador completo, clics con la ventana agrandada (eventos nativos de SDL), uniformes, voces, cámara por el borde. |
@@ -1243,6 +1264,9 @@ Ordenadas por valor estimado. Cada una indica dónde atacar.
    - Mejor uso de la ambulancia y de los hospitales de sangre en `_cuidar_veteranos`, que hoy mira solo el `hospital_campana`.
    - Retirada táctica para conservar veteranos.
    - Escoltar las carretas de agua (hoy van solas tras el frente), buscar la sombra y la cobertura al detenerse y adelantar un observador (espía o baqueano) a menos de 6 casillas de los blancos de la artillería.
+   - La IA no retoma una obra abandonada (su trabajador murió o se fue): no usa el comando `reparar`, y la obra a medio levantar ocupa para siempre su cupo de `obras`. A Fácil, que hace una por vez, le frena todo el plan, también la reconstrucción del molino (§9, medición de Fácil).
+   - Las barracas esperan el agua de la tropa especial (cantinera, zapador) aunque sobre el dinero: sin agua se quedan paradas. Formar un infante en su lugar cuando el agua no alcanza evitaría la caja llena.
+   - Fácil levanta el parque recién hacia el minuto 12, porque abre como antes y después hace una obra por vez (`obras`: 1): contra Normal casi nunca llega a tiempo. Adelantarlo (dos obras a la vez, o el segundo molino después del parque) lo haría más fuerte.
    - Artillería: elegir la pieza según el rival (más ametralladoras contra masas de infantería o caballería, más cañones contra obras), escoltar las piezas que quedan solas y reunir la batería antes de lanzar la oleada (hoy las piezas, más lentas, llegan tarde al primer choque).
 4. **Rendimiento**
    - `Emisor.construir()` recorre **todas** las entidades por jugador en cada instantánea: O(entidades × jugadores). Bastaría con marcas de cambio por entidad.

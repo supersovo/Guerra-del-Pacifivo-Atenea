@@ -878,7 +878,12 @@ def test_ia_arma_su_bateria_segun_la_tropa():
         _unidad(m, 0, "infante", 14 + n % 10, 34 + n // 10)
     ia._censo()
     assert ia._pieza_que_falta() is None                 # Veterano: una batería de cuatro piezas
-    assert _base_de_la_ia(infantes=60, dificultad="facil")[1]._pieza_que_falta() is None   # Recluta, sin artillería
+    # Recluta: una sola pieza, por mucha tropa que tenga
+    m, ia = _base_de_la_ia(infantes=60, dificultad="facil")
+    assert ia._pieza_que_falta() == "canon_campana"
+    _unidad(m, 0, "canon_campana", 40, 30)
+    ia._censo()
+    assert ia._pieza_que_falta() is None
 
 
 def test_ia_ahorra_para_la_pieza_y_la_forma_en_el_parque():
@@ -1260,3 +1265,51 @@ def test_determinismo_con_sed_formaciones_y_artilleria():
         U.avanzar(m, 90 * S)
         return m.suma_control(), sum(1 for u in m.unidades.values() if u.vivo)
     assert batalla(21) == batalla(21)
+
+
+def test_ia_facil_llega_al_parque_de_artilleria():
+    """Fácil forma 12 trabajadores y ORDEN_CONSTRUCCION pide 17 para la Central de Telégrafos y el
+    Parque de Artillería: antes casi nunca pasaba del hospital. Su plan sigue ahora el mismo orden
+    hasta el parque (sin el Estado Mayor ni el reducto) y no pide más trabajadores de los que forma.
+    Abre como antes: lo que solo alcanza con el mínimo rebajado espera a su segunda barraca. A Normal
+    y a Difícil el plan no les cambia."""
+    from salitre.ia.ia import DIFICULTADES, IA, ORDEN_CONSTRUCCION, plan_de_obras
+
+    def plan(dif):
+        return [obra[:3] for obra in plan_de_obras(DIFICULTADES[dif])]
+    facil = plan("facil")
+    assert [t for t, _m, _c in facil] == [t for t, _m, _c in ORDEN_CONSTRUCCION][:len(facil)]
+    assert facil[-1][0] == "parque_artilleria" and max(mi for _t, mi, _c in facil) == 12
+    assert plan("dificil") == ORDEN_CONSTRUCCION
+    # en Normal solo cambia la última, la tercera barraca, que con dos barracas no levanta
+    assert plan("normal")[:-1] == ORDEN_CONSTRUCCION[:-1]
+
+    def facil_con(*barracas):
+        """Fácil con 12 trabajadores, salitre de sobra y en pie todo lo anterior al parque, con
+        barracas en las casillas dadas."""
+        m = U.mundo()
+        obras = [("barracas", tx, 4) for tx in barracas] + [
+            ("hospital_campana", 25, 4), ("barracon_instruccion", 30, 4), ("maestranza", 20, 13),
+            ("caballeriza", 25, 13), ("central_telegrafos", 31, 13), ("molino_agua", 12, 8)]
+        for tid, tx, ty in obras:
+            m.crear_edificio(0, tid, tx, ty, construido=True)
+        for k in range(6):
+            m.crear_edificio(0, "deposito", 20 + 3 * k, 22, construido=True)
+        for k in range(12 - len(U.de(m, 0, "trabajador"))):
+            _unidad(m, 0, "trabajador", 6 + k % 4, 16 + k // 4)
+        m.comando(0, {"c": "truco", "dinero": 1900, "agua": 1000, "revelar": True})
+        U.avanzar(m, 4)
+        ia = IA(m, 0, "facil")
+
+        def jugar(segundos):
+            for _ in range(segundos * S):
+                ia.actualizar()
+                m.paso()
+        return m, jugar
+
+    m, jugar = facil_con(20)                    # una barraca: primero la segunda, como antes
+    jugar(10)
+    assert len(U.de(m, 0, "barracas")) == 2 and not U.de(m, 0, "parque_artilleria")
+    m, jugar = facil_con(20, 36)                # con las dos, el parque
+    jugar(40)
+    assert U.de(m, 0, "parque_artilleria")
