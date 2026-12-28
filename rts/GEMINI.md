@@ -1201,6 +1201,7 @@ Un error de sintaxis o de tipos de GDScript aparece recién al cargar el guion (
 32. **La aplicación universal de macOS exige ETC2/ASTC.** Sin `rendering/textures/vram_compression/import_etc2_astc=true` en `project.godot`, Godot se niega a exportar para macOS («configuration errors»), aunque el proyecto casi no tenga texturas.
 33. **PyInstaller 6 deja los datos en `_internal/`** (en macOS, en `Contents/Resources/`), no junto a los ejecutables: el cliente 3D instalado los busca con `Rutas.dir_juego_instalado`. Lo que el cliente 3D lea de `rts/` tiene que estar en `DATOS` de `instalador/salitre.spec`.
 34. **Un `.dmg` de más de 100 MB no entra en `rts/descargas/`.** El ejecutable universal de Godot pesa 170 MB (unos 60 comprimido): la imagen va en LZMA (`-format ULMO`, que macOS abre desde la 10.15) y la CI se niega a guardar archivos de más de 95 MB.
+35. **El servidor privado recién lanzado puede aceptar a medias.** En macOS, sobre todo bajo Rosetta (la parte para Intel de la aplicación universal), `StreamPeerTCP` puede dar por hecha la conexión con un servidor que todavía arranca y caer al primer envío. `pantallas/cargando.gd` vuelve a intentar mientras el servidor no haya dado la bienvenida (dentro del límite de intentos); solo después de la bienvenida un corte es un error.
 
 ---
 
