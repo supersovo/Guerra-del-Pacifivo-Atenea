@@ -926,7 +926,7 @@ En los dos casos, el cliente se conecta a él igual que a uno remoto.
 - La IA no ordena emplazar: el cañón de campaña entra en batería solo al atacar un blanco a su alcance y sale de batería al marchar (`comportamiento.atacar` e `ir_a`).
 - `ORDEN_CONSTRUCCION` no cambió: el parque sigue después de la Central de Telégrafos y pide 17 trabajadores, que Normal y Difícil tienen hacia el minuto 4. Fácil (12 trabajadores) no pasa del hospital ni llega al parque: su cuota de una pieza no se usa.
 
-**Medición** (0.14.1, antes y después de este cambio): 30 duelos de `herramientas/duelo_ia.py` de 20 minutos, Chile contra Perú, semillas 1879, 1880 y 2024, Normal y Difícil, en Alto de la Alianza, Cuatro Naciones, Morro de Arica, Pampa del Tamarugal y Quebrada de Tarapacá (60 IA). Se contó cada segundo `m.unidades` de los tipos de `ARTILLERIA`.
+**Medición** (sobre la 0.14.2, antes y después de este cambio): 30 duelos de `herramientas/duelo_ia.py` de 20 minutos, Chile contra Perú, semillas 1879, 1880 y 2024, Normal y Difícil, en Alto de la Alianza, Cuatro Naciones, Morro de Arica, Pampa del Tamarugal y Quebrada de Tarapacá (60 IA). Se contó cada segundo `m.unidades` de los tipos de `ARTILLERIA`.
 
 | Por IA | Antes | Después |
 |---|---|---|
@@ -1248,7 +1248,7 @@ Ordenadas por valor estimado. Cada una indica dónde atacar.
 2. **Equilibrio entre naciones.** En las partidas IA contra IA corridas durante el desarrollo, Chile ganó todas. Mida con más partidas (IA contra IA, todos los mapas y todas las combinaciones) y ajuste `datos/`.
    - Sirve un guion que corra `Mundo` + `IA` sin red, como `test_determinismo`.
    - La tabla `partida_jugadores` del servidor guarda victorias por nación.
-   - Medido en la 0.14.1 con 60 duelos de 20 minutos (los 30 de la medición de §9 y los mismos con los puestos invertidos): antes de que la IA formara artillería y héroes, Chile ganaba el 73 % (Perú el 22 %; un 5 % sin vencedor) en cualquiera de los dos puestos; después, Chile el 37 %, Perú el 42 % y un 22 % sin vencedor. En Difícil gana más Perú y en Normal más Chile, en los dos puestos.
+   - Medido en la 0.14.2 con 60 duelos de 20 minutos (los 30 de la medición de §9 y los mismos con los puestos invertidos): antes de que la IA formara artillería y héroes, Chile ganaba el 73 % (Perú el 22 %; un 5 % sin vencedor) en cualquiera de los dos puestos; después, Chile el 37 %, Perú el 42 % y un 22 % sin vencedor. En Difícil gana más Perú y en Normal más Chile, en los dos puestos.
    - La 0.13.0 sumó la sed, las formaciones, la dispersión de la artillería y la cobertura, calibradas con pocas partidas IA contra IA (el consumo de agua se duplicó a 1 por segundo porque a 0,5 la sed casi no pesaba). Mida su efecto con más partidas y ajuste `tablas.json` (`sed`, `formaciones`, `balistica`, `cobertura`).
 3. **IA**
    - Que la IA no vea a través de la niebla (§9): que `_blanco_enemigo` (y con él el reconocimiento y los desembarcos) use solo lo explorado o los edificios recordados, y que `_expandir` descarte solo los yacimientos cercanos a obras enemigas ya vistas.
