@@ -12,6 +12,7 @@ var _fase := ""            # servidor | conectar | saludar | esperar
 var _t := 0.0
 var _intentos := 0
 var _puntos := 0.0
+var _bienvenido := false   # el servidor ya dio la bienvenida
 
 
 func armar() -> void:
@@ -36,6 +37,7 @@ func _iniciar() -> void:
 	_fase = "conectar"
 	_t = 0.0
 	_intentos = 0
+	_bienvenido = false
 
 
 func cancelar() -> void:
@@ -96,6 +98,7 @@ func actualizar(delta: float) -> void:
 				var m: Dictionary = msgs[k]
 				match m.get("t"):
 					"bienvenida":
+						_bienvenido = true
 						Juego.bienvenida = m
 						con.enviar(pedido)
 					"error":
@@ -106,7 +109,13 @@ func actualizar(delta: float) -> void:
 						con.pendientes = msgs.slice(k + 1)
 						Juego.a_la_batalla(m, origen, datos)
 						return
-			if con.estado == "error":
+			if con.estado == "error" and not _bienvenido:
+				# se cortó antes de la bienvenida: el servidor recién lanzado todavía no escuchaba
+				# (en macOS, sobre todo bajo Rosetta, la conexión puede darse por hecha y caer al
+				# primer envío). Se vuelve a intentar, dentro del límite de intentos.
+				_fase = "conectar"
+				_t = 0.0
+			elif con.estado == "error":
 				_falla("Se cortó la conexión con el servidor: " + con.error)
 			elif _t > 30.0:
 				_falla("El servidor no respondió a tiempo.")
