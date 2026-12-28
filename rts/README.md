@@ -184,10 +184,7 @@ Las cifras completas de cada unidad, edificio, investigación y héroe están en
   carabina; el nombre cambia según la nación (Húsar de Junín, Lancero de frontera…).
 - **Cañón de montaña**, **cañón de campaña** y **ametralladora Gatling**
   (parque de artillería): las unidades más poderosas y caras. Las piezas se
-  **emplazan** para disparar y se enganchan para marchar. La IA también las
-  forma: en Normal y Difícil levanta el parque hacia el minuto 8 y forma piezas a
-  medida que crece su ejército (hasta tres en Normal y cuatro en Difícil); en
-  Fácil, hacia el minuto 12, y con una sola pieza a la vez.
+  **emplazan** para disparar y se enganchan para marchar.
 - **Espía** (Estado Mayor): invisible salvo ante detectores; sabotea edificios.
 - **Transporte a vapor** y **cañonera** (muelle): para los mapas con islas.
 - **Unidades propias** de cada nación: Zapador (Chile), Torpedista y Montonero
@@ -332,6 +329,14 @@ de tiro en el cañón de montaña y 0,05 en el de campaña).
   el tiro. La barra superior muestra de dónde viene y su fuerza («Viento del
   O · 35», con una flecha hacia donde sopla); rola y cambia de fuerza cada 45
   segundos.
+
+**La IA forma su artillería** desde que levanta el parque (entre los minutos 7 y 9):
+una sección de dos piezas en *Soldado de línea* y una batería de cuatro en
+*Veterano de la campaña* (*Recluta* no lleva artillería). Arma la batería con
+dos cañones de campaña por cada ametralladora y cada cañón de montaña, a razón
+de una pieza por cada diez soldados, y la lleva al ataque detrás de su
+infantería: el cañón de campaña, de más alcance, más atrás, y la ametralladora,
+casi en la línea.
 
 ### Veteranía: la tropa aprende combatiendo
 
