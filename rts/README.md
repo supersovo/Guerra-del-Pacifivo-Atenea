@@ -184,9 +184,10 @@ Las cifras completas de cada unidad, edificio, investigación y héroe están en
   carabina; el nombre cambia según la nación (Húsar de Junín, Lancero de frontera…).
 - **Cañón de montaña**, **cañón de campaña** y **ametralladora Gatling**
   (parque de artillería): las unidades más poderosas y caras. Las piezas se
-  **emplazan** para disparar y se enganchan para marchar. La IA de Normal y
-  Difícil levanta el parque hacia el minuto 8 y forma piezas a medida que crece
-  su ejército (hasta tres en Normal y cuatro en Difícil).
+  **emplazan** para disparar y se enganchan para marchar. La IA también las
+  forma: en Normal y Difícil levanta el parque hacia el minuto 8 y forma piezas a
+  medida que crece su ejército (hasta tres en Normal y cuatro en Difícil); en
+  Fácil, hacia el minuto 12, y con una sola pieza a la vez.
 - **Espía** (Estado Mayor): invisible salvo ante detectores; sabotea edificios.
 - **Transporte a vapor** y **cañonera** (muelle): para los mapas con islas.
 - **Unidades propias** de cada nación: Zapador (Chile), Torpedista y Montonero

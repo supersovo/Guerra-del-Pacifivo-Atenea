@@ -22,18 +22,18 @@ DIFICULTADES = {
     "facil": {"nombre": "Recluta", "periodo": 24, "trabajadores": 12, "ataque": 12, "incremento": 6,
               "barracas": 1, "investiga": False, "expandir": False, "obras": 1, "agua": 2,
               "habilidades": False, "ambulancias": 0, "carretas": 1, "formaciones": False,
-              "artilleria": 1},
+              "artilleria": 1, "ultima_obra": "parque_artilleria"},
     "normal": {"nombre": "Soldado de línea", "periodo": 12, "trabajadores": 18, "ataque": 20,
                "incremento": 8, "barracas": 2, "investiga": True, "expandir": True, "obras": 2,
                "agua": 3, "habilidades": True, "ambulancias": 1, "carretas": 1, "formaciones": True,
-               "artilleria": 3},
+               "artilleria": 3, "ultima_obra": None},
     "dificil": {"nombre": "Veterano de la campaña", "periodo": 6, "trabajadores": 22, "ataque": 24,
                 "incremento": 10, "barracas": 3, "investiga": True, "expandir": True, "obras": 3,
                 "agua": 3, "habilidades": True, "ambulancias": 2, "carretas": 2, "formaciones": True,
-                "artilleria": 4},
+                "artilleria": 4, "ultima_obra": None},
 }
 
-# (edificio, trabajadores mínimos, cantidad deseada)
+# (edificio, trabajadores mínimos, cantidad deseada); cada dificultad sigue su plan_de_obras
 ORDEN_CONSTRUCCION = [
     ("barracas", 9, 1),
     ("molino_agua", 11, 1),
@@ -66,12 +66,27 @@ ARTILLERIA = ("artilleria_montana", "canon_campana", "gatling")
 POB_POR_PIEZA = 20
 
 
+def plan_de_obras(dif):
+    """El orden de construcción de una dificultad: ORDEN_CONSTRUCCION hasta su "ultima_obra" (todo si
+    es None), sin pedir más trabajadores de los que esa dificultad forma. Cada obra va como (edificio,
+    mínimo, cantidad, rebajada), con rebajada si su mínimo se bajó a esos trabajadores. Así Fácil,
+    con 12, llega al Parque de Artillería; a Normal y a Difícil no les cambia nada."""
+    tope = dif["trabajadores"]
+    plan = []
+    for tid, minimo, cantidad in ORDEN_CONSTRUCCION:
+        plan.append((tid, min(minimo, tope), cantidad, minimo > tope))
+        if tid == dif["ultima_obra"]:
+            break
+    return plan
+
+
 class IA:
     def __init__(self, mundo, p, dificultad="normal"):
         self.m = mundo
         self.p = p
         self.j = mundo.jugadores[p]
         self.dif = DIFICULTADES.get(dificultad, DIFICULTADES["normal"])
+        self.plan = plan_de_obras(self.dif)
         self.azar = Azar(mundo.semilla * 31 + p * 977 + 5)
         self.umbral = self.dif["ataque"]
         self.oleadas = 0
@@ -315,13 +330,17 @@ class IA:
                 return
             if self._construir("muelle"):
                 return
-        for tid, minimo, cantidad in ORDEN_CONSTRUCCION:
+        for tid, minimo, cantidad, rebajada in self.plan:
             if tid not in j.faccion.edificios or n_trab < minimo:
                 continue
             if tid == "barracas" and cantidad > self.dif["barracas"]:
                 continue
             if self._contar(tid) >= cantidad:
                 continue
+            if rebajada and self._contar("barracas") < self.dif["barracas"] + 1:
+                # lo que solo alcanza con el mínimo rebajado espera a la barraca de más (la de abajo,
+                # con más de 700 $ en caja): Fácil abre como antes y después sigue hasta el parque
+                break
             tipo = self.m.cat.edificios[tid]
             if not j.requisitos(tipo):
                 continue
