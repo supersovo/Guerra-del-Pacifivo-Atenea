@@ -350,9 +350,9 @@ servidor valida, sin ver a través de la niebla):
 
 | Nivel | Nombre | Rasgos |
 |-------|--------|--------|
-| Fácil | Recluta | Decide cada 1,5 s; una barraca; no investiga ni se expande |
-| Normal | Soldado de línea | Dos barracas; investiga, se expande y usa habilidades |
-| Difícil | Veterano de la campaña | Decide cada 0,4 s; tres barracas; ataques más numerosos |
+| Fácil | Recluta | Decide cada 1,5 s; una barraca; no investiga ni se expande; una pieza de artillería |
+| Normal | Soldado de línea | Dos barracas; investiga, se expande y usa habilidades; dos piezas de artillería |
+| Difícil | Veterano de la campaña | Decide cada 0,4 s; tres barracas; ataques más numerosos; cuatro piezas |
 
 La IA explora, se expande a nuevas calicheras, equilibra salitre y agua, forma un
 ejército mixto, defiende la base, ataca en oleadas crecientes y, en los mapas de
@@ -370,6 +370,16 @@ la pipa al molino o al cuartel más cercano cuando les queda menos de un cuarto.
 En Normal y Difícil usa las **formaciones**: guerrilla en la marcha, línea en
 el combate y cuadro cuando la caballería enemiga de carga está a seis casillas
 o menos.
+
+A media partida levanta el **Parque de Artillería** y forma su artillería: la
+primera pieza cuando tiene ocho de población en tropa y otra por cada diez más,
+hasta una en Fácil, dos en Normal y cuatro en Difícil, con dos cañones de
+campaña por cada ametralladora y cada cañón de montaña. La pieza va antes que la
+infantería: si no alcanza el dinero, ahorra para ella. En el ataque, las piezas
+marchan detrás de la infantería, cada una a la distancia que le deja disparar
+por encima de la propia tropa. Normal y Difícil levantan el parque entre los
+minutos 7 y 9; Fácil, con doce trabajadores, sigue el mismo camino de obras sin
+Estado Mayor y lo levanta hacia el minuto 12.
 
 ## Equilibrio: cómo ajustarlo
 
