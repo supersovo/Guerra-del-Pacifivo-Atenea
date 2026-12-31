@@ -54,6 +54,7 @@ FRASES = {
     "lista_canonera": [("¡Cañonera lista para zarpar!", SOLDADO)],
     "lista_ambulancia": [("Ambulancia lista: camillas, vendas y cirujanos.", SOLDADO)],
     "lista_carreta_agua": [("Carreta de agua lista, con la pipa llena.", SOLDADO)],
+    "lista_roto": [("¡Roto chileno, listo para la pelea!", SOLDADO)],
     # héroes: sus palabras más conocidas o una presentación
     "lista_baquedano": [("General Baquedano en campaña. ¡Adelante, muchachos!", OFICIAL)],
     "lista_san_martin": [("San Martín, presente. ¡Cuarto de Línea, adelante!", OFICIAL)],
@@ -85,6 +86,7 @@ FRASES = {
     "seleccion_heroina": [("¡A sus órdenes, mi comandante!", MUJER), ("¡Presente!", MUJER)],
     "seleccion_ambulancia": [("Ambulancia, a la orden.", SOLDADO), ("¿Dónde montamos el hospital?", SOLDADO)],
     "seleccion_carreta": [("Carreta de agua, a la orden.", SOLDADO), ("¿Adónde llevamos el agua?", SOLDADO)],
+    "seleccion_roto": [("¡Mande, mi comandante!", SOLDADO), ("¿Qué hay que hacer, mi comandante?", SOLDADO)],
     # --- órdenes de marcha
     "mover_trabajador": [("Voy enseguida.", SOLDADO), ("En camino.", SOLDADO)],
     "mover_infanteria": [("¡En marcha!", SOLDADO), ("¡Entendido!", SOLDADO), ("¡Avanzamos!", SOLDADO)],
@@ -96,6 +98,7 @@ FRASES = {
     "mover_heroina": [("¡En marcha!", MUJER), ("¡Vamos!", MUJER)],
     "mover_ambulancia": [("¡Arreen las mulas!", SOLDADO), ("Vamos tras la tropa.", SOLDADO)],
     "mover_carreta": [("¡Agua para la tropa!", SOLDADO), ("Allá vamos con la pipa.", SOLDADO)],
+    "mover_roto": [("¡Altiro, mi comandante!", SOLDADO), ("¡Vamos, no más!", SOLDADO)],
     # --- órdenes de ataque
     "atacar_infanteria": [("¡Calen bayoneta!", SOLDADO), ("¡Fuego a discreción!", SOLDADO), ("¡Al ataque!", SOLDADO)],
     "atacar_caballeria": [("¡A la carga!", SOLDADO), ("¡Sable en mano!", SOLDADO)],
@@ -103,6 +106,9 @@ FRASES = {
     "atacar_naval": [("¡Fuego de andanada!", SOLDADO), ("¡Al ataque!", SOLDADO)],
     "atacar_trabajador": [("¡A defenderse!", SOLDADO)],
     "atacar_heroina": [("¡Al ataque!", MUJER)],
+    "atacar_roto": [("¡A ellos, muchachos!", SOLDADO), ("¡Viva Chile!", SOLDADO)],
+    # --- habilidades con voz propia ("hab_" + id; las demás, con el toque de corneta)
+    "hab_al_corvo": [("¡Al corvo, muchachos!", SOLDADO)],
     # --- faenas: recolectar, construir, reparar; la ambulancia monta y desmonta el hospital de sangre
     "trabajar": [("A la faena.", SOLDADO), ("Manos a la obra.", SOLDADO)],
     "montar_ambulancia": [("¡Montamos el hospital aquí!", SOLDADO), ("¡Arriba las carpas!", SOLDADO)],

@@ -73,7 +73,7 @@
     "tiempo": 50,
     "vision": 7,
     "guarnicion": {"capacidad": 6, "alcance_extra": 2, "categorias": ["infanteria", "apoyo", "heroe"], "clases": ["infanteria"], "vista": "techo"},
-    "produce": ["infante", "cantinera", "ingeniero", "zapador", "torpedista", "montonero", "colorado"],
+    "produce": ["infante", "cantinera", "ingeniero", "zapador", "torpedista", "montonero", "colorado", "roto"],
     "investiga": [],
     "requisitos": ["cuartel_general"],
     "menu": "basico",

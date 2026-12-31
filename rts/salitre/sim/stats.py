@@ -12,7 +12,13 @@ from .constantes import EFP, TILE
 class Stats:
     __slots__ = ("tipo", "vida", "armadura", "velocidad", "vision", "danio", "alcance",
                  "alcance_min", "enfriamiento", "salpicadura", "curar_ritmo", "energia_max",
-                 "carga_pct", "costo", "tiempo")
+                 "carga_pct", "costo", "tiempo", "blanca")
+
+
+class Golpe:
+    """Cifras del arma blanca de reserva (el corvo del roto). combate.disparar las lee como las
+    de cualquier arma: daño, alcance y cadencia."""
+    __slots__ = ("danio", "alcance", "alcance_min", "enfriamiento", "salpicadura")
 
 
 def _sumas(tipo, efectos, edificio):
@@ -58,6 +64,19 @@ def calcular(tipo, efectos):
         st.alcance_min = 0
         st.enfriamiento = 1
         st.salpicadura = 0
+    b = tipo.blanca
+    if b is not None:
+        # el arma blanca no suma las mejoras del fusil (daño y alcance): sí el % de daño de la
+        # nación y de los grados, y la cadencia
+        g = Golpe()
+        g.danio = (b.danio * (100 + s.get("danio_pct", 0)) + 50) // 100
+        g.alcance = b.alcance
+        g.alcance_min = 0
+        g.enfriamiento = max(1, int(round(b.enfriamiento * 100 / (100 + s.get("ataque_vel_pct", 0)))))
+        g.salpicadura = 0
+        st.blanca = g
+    else:
+        st.blanca = None
     return st
 
 

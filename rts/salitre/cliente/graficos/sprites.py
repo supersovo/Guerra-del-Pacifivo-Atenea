@@ -3,7 +3,7 @@
 Cada figura se pinta al triple de tamaño y se reduce con suavizado (así los
 bordes quedan limpios). Vistas: "lado" (mirando a la derecha; a la izquierda
 se espeja), "frente" y "espalda". Cuadros: 0 quieto, 1-2 marcha, 3 ataque,
-4 trabajo. Los buques se dibujan vistos desde arriba y se rotan en la GPU.
+4 trabajo y 5 golpe de arma blanca (el corvo del roto). Los buques se dibujan vistos desde arriba y se rotan en la GPU.
 
 Si en recursos/graficos/unidades/ hay un PNG con el id de la unidad (por
 ejemplo infante.png), se usa esa imagen en lugar del dibujo.
@@ -21,6 +21,7 @@ MADERA_FUSIL = (110, 72, 40)
 ACERO = (150, 156, 164)
 BRONCE = (184, 140, 70)
 PAJA = (222, 196, 120)
+OJOTA = (78, 52, 32)                    # ojotas de cuero crudo del roto
 
 TAM = {
     "pie": (30, 38, 15, 35),          # ancho, alto, x de los pies, y de los pies
@@ -32,7 +33,7 @@ TAM = {
 }
 FORMA_TAM = {
     "trabajador": "pie", "infante": "pie", "cantinera": "pie", "ingeniero": "pie", "espia": "pie",
-    "zapador": "pie", "torpedista": "pie", "montonero": "pie", "colorado": "pie", "heroe_a_pie": "pie",
+    "zapador": "pie", "torpedista": "pie", "montonero": "pie", "colorado": "pie", "roto": "pie", "heroe_a_pie": "pie",
     "heroina": "pie", "jinete_sable": "montado", "jinete_carabina": "montado", "baqueano": "montado",
     "heroe_montado": "montado", "canon_montana": "artilleria", "canon_campana": "artilleria",
     "gatling": "artilleria", "transporte": "buque", "canonera": "buque", "monitor": "buque", "corbeta": "buque",
@@ -127,6 +128,11 @@ def _ropa(uniforme, color_jugador, especial=None):
         r.update(casaca=(150, 60, 40), pantalon=(90, 76, 60), kepi=(70, 56, 40), piel=PIEL[2])
     elif especial == "baqueano":
         r.update(casaca=(120, 90, 60), pantalon=(60, 56, 50), kepi=(50, 40, 32), piel=PIEL[2])
+    elif especial == "roto":
+        # camisa de tocuyo arremangada, faja del color de la casaca de su nación, el pantalón de
+        # la nación (rojo en Chile) arremangado, chupalla de paja con cinta negra y piel curtida
+        r.update(faja=r["casaca"], casaca=(224, 214, 188), kepi=(206, 178, 104), franja=(36, 30, 26),
+                 piel=PIEL[2])
     return r
 
 
@@ -169,6 +175,13 @@ def _cabeza_lado(p, x, y, ropa, sombrero, mirar=1):
     elif sombrero == "paja":
         p.poli([(x - 6.5, y - 1.4), (x, y - 5.8), (x + 6.5, y - 1.4), (x, y - 0.6)], PAJA)
         p.linea(x - 6.2, y - 1.4, x + 6.2, y - 1.4, oscuro(PAJA, 0.75), 0.7)
+    elif sombrero == "chupalla":
+        # chupalla: ala ancha y plana, copa baja y redonda con cinta negra
+        paja = ropa["kepi"]
+        p.elipse(x - 6.2, y - 3.5, 12.4, 2.4, paja)
+        p.rect(x - 2.8, y - 6.6, 5.6, 3.6, paja, 1.2)
+        p.rect(x - 2.8, y - 4.1, 5.6, 0.9, ropa["franja"])
+        p.linea(x - 6.0, y - 2.3, x + 6.0, y - 2.3, oscuro(paja, 0.72), 0.5)
     elif sombrero == "sombrero":
         p.elipse(x - 5, y - 3.2, 10, 2.4, ropa["kepi"])
         p.rect(x - 2.6, y - 6.2, 5.2, 3.6, ropa["kepi"], 1)
@@ -217,6 +230,11 @@ def _cabeza_frente(p, x, y, ropa, sombrero, espalda=False):
     elif sombrero == "paja":
         p.poli([(x - 6.5, y - 1.4), (x, y - 5.8), (x + 6.5, y - 1.4)], PAJA)
         p.linea(x - 6.2, y - 1.4, x + 6.2, y - 1.4, oscuro(PAJA, 0.75), 0.7)
+    elif sombrero == "chupalla":
+        paja = ropa["kepi"]
+        p.elipse(x - 6.2, y - 3.7, 12.4, 2.8, paja)
+        p.rect(x - 2.8, y - 6.8, 5.6, 3.6, paja, 1.2)
+        p.rect(x - 2.8, y - 4.3, 5.6, 0.9, ropa["franja"])
     elif sombrero == "sombrero":
         p.elipse(x - 5, y - 3.4, 10, 2.6, ropa["kepi"])
         p.rect(x - 2.6, y - 6.4, 5.2, 3.6, ropa["kepi"], 1)
@@ -303,6 +321,12 @@ def _arma_lado(p, x, y_hombro, y_cadera, arma, frame, mirar=1):
             p.linea(x + 1 * m, y_hombro, x + 8 * m, y_hombro - 9, ACERO, 0.9)
         else:
             p.linea(x - 1 * m, y_cadera, x + 2 * m, y_cadera + 6, ACERO, 0.9)
+    elif arma == "corvo":
+        # el corvo en alto: mango de madera y hoja curva de acero, con la punta hacia adelante
+        hx, hy = x + 4.2 * m, y_hombro - 3.6
+        p.linea(hx - 0.5 * m, hy + 0.9, hx + 0.3 * m, hy - 0.5, MADERA_FUSIL, 1.1)
+        p.poli([(hx + 0.2 * m, hy - 0.5), (hx + 1.8 * m, hy - 3.6), (hx + 3.6 * m, hy - 4.0),
+                (hx + 4.6 * m, hy - 2.8), (hx + 3.2 * m, hy - 3.0), (hx + 1.2 * m, hy - 1.0)], ACERO)
     elif arma == "revolver":
         if frame == 3:
             p.linea(x + 2 * m, y_hombro + 1.5, x + 7 * m, y_hombro + 1.3, (60, 60, 64), 1.3)
@@ -341,6 +365,10 @@ def figura(nombre_forma, ropa, vista, frame, insignia=None):
     elif nombre_forma == "montonero":
         sombrero, arma = "sombrero", "fusil"
         ropa["cubre"] = False
+    elif nombre_forma == "roto":
+        # roto chileno: el Comblain en la mano y el corvo al cinto; en el cuadro 5, el corvo en alto
+        sombrero, arma = "chupalla", ("corvo" if frame == 5 else "fusil")
+        ropa["cubre"] = False
     elif nombre_forma == "heroe_a_pie":
         sombrero, arma, escala = "gorra", "revolver", 1.0
         ropa["cubre"] = False
@@ -356,6 +384,7 @@ def figura(nombre_forma, ropa, vista, frame, insignia=None):
     correaje = ropa.get("correaje", CUERO_BLANCO)
     cinturon = CUERO if nombre_forma != "colorado" else CUERO_BLANCO
     blusa = nombre_forma == "ingeniero"
+    roto = nombre_forma == "roto"
     if vista == "lado":
         paso = {1: 2.2, 2: -2.2}.get(frame, 0.0)
         if blusa:
@@ -368,14 +397,34 @@ def figura(nombre_forma, ropa, vista, frame, insignia=None):
         else:
             p.poli([(x - 1.6, cadera), (x + 0.8, cadera), (x - paso + 0.6, pie - 1), (x - paso - 1.4, pie - 1)], oscuro(pant, 0.82))
             p.poli([(x - 1.2, cadera), (x + 1.4, cadera), (x + paso + 1.2, pie - 1), (x + paso - 1, pie - 1)], pant)
-            p.rect(x - paso - 1.8, pie - 1.6, 3, 1.6, BOTAS)
-            p.rect(x + paso - 1.1, pie - 1.6, 3.2, 1.6, BOTAS)
+            if roto:
+                # pantalón arremangado: las canillas al aire y ojotas de cuero
+                for px_, w_ in ((x - paso - 1.4, 2.0), (x + paso - 0.9, 2.1)):
+                    p.rect(px_, pie - 3.6, w_, 2.8, ropa["piel"])
+                    p.rect(px_ - 0.2, pie - 4.1, w_ + 0.4, 0.8, oscuro(pant, 0.8))
+                p.rect(x - paso - 1.8, pie - 1.0, 3, 1.0, OJOTA)
+                p.rect(x + paso - 1.1, pie - 1.0, 3.2, 1.0, OJOTA)
+            else:
+                p.rect(x - paso - 1.8, pie - 1.6, 3, 1.6, BOTAS)
+                p.rect(x + paso - 1.1, pie - 1.6, 3.2, 1.6, BOTAS)
+        if roto and frame == 5:
+            # al cargar con el corvo, el Comblain colgado a la espalda
+            p.linea(x - 4.2, cadera + 1.6, x + 0.8, hombro - 6.4, MADERA_FUSIL, 1.3)
+            p.linea(x - 0.4, hombro - 3.6, x + 1.4, hombro - 7.6, (70, 72, 78), 0.9)
         # torso: levita con faldones (la blusa del dinamitero, más holgada)
         if blusa:
             p.poli([(x - 3.4, hombro), (x + 3.0, hombro), (x + 3.8, cadera + 2.0), (x - 3.8, cadera + 2.0)], casaca)
         else:
             p.poli([(x - 3.2, hombro), (x + 2.8, hombro), (x + 3.2, cadera + 1.6), (x - 3.4, cadera + 1.6)], casaca)
-        p.linea(x - 3.2, cadera - 0.6, x + 3.1, cadera - 0.6, cinturon, 0.9)
+        if roto:
+            # faja ancha a la cintura y el corvo metido en ella, a la espalda
+            p.rect(x - 3.4, cadera - 1.9, 6.6, 2.2, ropa["faja"], 0.5)
+            if frame != 5:
+                p.linea(x - 2.4, cadera - 1.4, x - 3.6, cadera - 0.2, MADERA_FUSIL, 1.0)
+                p.poli([(x - 3.5, cadera - 0.4), (x - 5.4, cadera + 1.6), (x - 5.8, cadera + 3.0),
+                        (x - 5.0, cadera + 2.0), (x - 3.0, cadera + 0.2)], ACERO)
+        else:
+            p.linea(x - 3.2, cadera - 0.6, x + 3.1, cadera - 0.6, cinturon, 0.9)
         if nombre_forma in DE_LINEA:
             p.linea(x - 2.6, hombro + 0.6, x + 2.4, cadera - 1, correaje, 0.7)
             p.rect(x - 4.6, hombro + 2, 2.2, 4.4, oscuro(CUERO, 0.6), 0.6)   # mochila
@@ -415,6 +464,16 @@ def figura(nombre_forma, ropa, vista, frame, insignia=None):
             p.linea(codo[0], codo[1], mano[0], mano[1], ropa["piel"], 1.4)     # arremangado
         elif arma == "torpedo":
             p.linea(bx, hombro + 1.4, bx + 2.6, cadera - 2.6, casaca, 1.7)
+        elif roto:
+            # manga arremangada: el antebrazo a la vista
+            if frame == 5:
+                codo, mano = (bx + 2.0, hombro - 0.6), (bx + 4.4, hombro - 3.2)
+            elif frame == 3:
+                codo, mano = (bx + 2.4, hombro + 2.0), (bx + 4.6, hombro + 2.4)
+            else:
+                codo, mano = (bx + 1.2, hombro + 4.4), (bx + 2.4, cadera - 1.4)
+            p.linea(bx, hombro + 1.4, codo[0], codo[1], casaca, 1.7)
+            p.linea(codo[0], codo[1], mano[0], mano[1], ropa["piel"], 1.4)
         elif arma == "zapapico":
             p.linea(bx, hombro + 1.4, bx + 2.0, hombro + 3.4, casaca, 1.7)
             _pico(p, bx + 2.0, hombro + 3.6, x - 5.6, hombro - 4.6)
@@ -447,13 +506,27 @@ def figura(nombre_forma, ropa, vista, frame, insignia=None):
         else:
             p.rect(x - 2.6, cadera, 2.2, pierna - 1 - max(0, alt), pant)
             p.rect(x + 0.4, cadera, 2.2, pierna - 1 - max(0, -alt), pant)
-            p.rect(x - 2.8, pie - 1.6 - max(0, alt), 2.6, 1.6, BOTAS)
-            p.rect(x + 0.2, pie - 1.6 - max(0, -alt), 2.6, 1.6, BOTAS)
+            if roto:
+                for px_, a_ in ((x - 2.6, max(0, alt)), (x + 0.4, max(0, -alt))):
+                    p.rect(px_ + 0.2, pie - 3.8 - a_, 1.8, 2.8, ropa["piel"])
+                    p.rect(px_ - 0.1, pie - 4.3 - a_, 2.4, 0.8, oscuro(pant, 0.8))
+                p.rect(x - 2.8, pie - 1.0 - max(0, alt), 2.6, 1.0, OJOTA)
+                p.rect(x + 0.2, pie - 1.0 - max(0, -alt), 2.6, 1.0, OJOTA)
+            else:
+                p.rect(x - 2.8, pie - 1.6 - max(0, alt), 2.6, 1.6, BOTAS)
+                p.rect(x + 0.2, pie - 1.6 - max(0, -alt), 2.6, 1.6, BOTAS)
         if blusa:
             p.rect(x - 4.0, hombro, 8.0, torso + 2.0, casaca, 1.4)
         else:
             p.rect(x - 3.6, hombro, 7.2, torso + 1.4, casaca, 1)
-        p.linea(x - 3.6, cadera - 0.6, x + 3.6, cadera - 0.6, cinturon, 0.9)
+        if roto:
+            p.rect(x - 3.7, cadera - 1.9, 7.4, 2.2, ropa["faja"], 0.5)
+            if espalda and frame != 5:
+                p.linea(x + 1.0, cadera - 2.4, x + 1.8, cadera - 0.8, MADERA_FUSIL, 1.0)   # el corvo
+                p.poli([(x + 1.7, cadera - 1.0), (x + 3.2, cadera + 1.6), (x + 2.6, cadera + 2.8),
+                        (x + 2.2, cadera + 1.4), (x + 1.2, cadera - 0.6)], ACERO)
+        else:
+            p.linea(x - 3.6, cadera - 0.6, x + 3.6, cadera - 0.6, cinturon, 0.9)
         if nombre_forma in DE_LINEA and not espalda:
             p.linea(x - 3, hombro + 0.4, x + 3, cadera - 1, correaje, 0.6)
             p.linea(x + 3, hombro + 0.4, x - 3, cadera - 1, correaje, 0.6)
@@ -496,7 +569,23 @@ def figura(nombre_forma, ropa, vista, frame, insignia=None):
             p.rect(x - 4.2, hombro - 0.4, 2.2, 1.2, ropa["detalle"])
             p.rect(x + 2, hombro - 0.4, 2.2, 1.2, ropa["detalle"])
         mano = None
-        if blusa:
+        if roto:
+            # arremangado; con el corvo, el brazo en alto
+            mitad = (torso - 1) / 2
+            p.rect(x - 5, hombro + 0.6, 1.6, mitad, casaca, 0.6)
+            p.rect(x - 5, hombro + 0.6 + mitad, 1.6, mitad, ropa["piel"], 0.6)
+            if frame == 5:
+                p.rect(x + 3.4, hombro - 1.8, 1.6, 2.6, casaca, 0.6)
+                p.rect(x + 3.4, hombro - 4.6, 1.6, 2.8, ropa["piel"], 0.6)
+                if not espalda:
+                    p.linea(x + 4.2, hombro - 4.2, x + 4.2, hombro - 5.6, MADERA_FUSIL, 1.0)
+                    p.poli([(x + 3.8, hombro - 5.4), (x + 4.4, hombro - 9.2), (x + 6.4, hombro - 10.4),
+                            (x + 6.0, hombro - 9.0), (x + 4.8, hombro - 5.4)], ACERO)
+                p.linea(x - 3.4, cadera + 1.0, x + 3.0, hombro - 5.0, MADERA_FUSIL, 1.1)      # fusil terciado
+            else:
+                p.rect(x + 3.4, hombro + 0.6, 1.6, mitad, casaca, 0.6)
+                p.rect(x + 3.4, hombro + 0.6 + mitad, 1.6, mitad, ropa["piel"], 0.6)
+        elif blusa:
             # arremangado: los antebrazos a la vista; al lanzar, el brazo en alto
             mitad = (torso - 1) / 2
             p.rect(x - 5, hombro + 0.6, 1.6, mitad, casaca, 0.6)
@@ -925,7 +1014,7 @@ class Sprites:
             return carreta_agua(_ropa(faccion.uniforme, color_jugador), frame, color_jugador)
         forma = tipo.sprite.get("forma", "infante")
         insignia = tipo.sprite.get("insignia")
-        especial = forma if forma in ("colorado", "trabajador", "espia", "montonero", "baqueano") else None
+        especial = forma if forma in ("colorado", "trabajador", "espia", "montonero", "baqueano", "roto") else None
         ropa = _uniforme_de_arma(_ropa(faccion.uniforme, color_jugador, especial), forma,
                                  faccion.uniformes.get(forma))
         tam = FORMA_TAM.get(forma, "pie")

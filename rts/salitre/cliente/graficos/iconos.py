@@ -168,7 +168,15 @@ def icono_mejora(mejora):
 def icono_habilidad(h):
     p = Pintor(40, 40)
     tipo = h.tipo
-    if tipo in ("potenciar_area", "potenciar_propio"):
+    if getattr(h, "cuerpo_a_cuerpo", False):
+        # ¡Al corvo!: el corvo en alto (hoja curva y mango de madera) con las líneas del tajo
+        p.circ(20, 20, 14, DORADO, borde=2)
+        p.linea(13, 31, 17, 26, MADERA, 3)
+        p.poli([(16, 27), (19, 15), (25, 9), (31, 10), (27, 13), (22, 18), (19, 28)], (196, 202, 210))
+        p.linea(19, 15, 25, 9, (240, 244, 248), 1)
+        for k in range(3):
+            p.linea(27 + k * 2, 18 + k * 4, 33 + k * 1, 16 + k * 4, ROJO, 1.4)
+    elif tipo in ("potenciar_area", "potenciar_propio"):
         p.circ(20, 20, 14, DORADO, borde=2)
         p.poli([(20, 6), (24, 16), (34, 17), (26, 24), (29, 34), (20, 28), (11, 34), (14, 24), (6, 17), (16, 16)], ROJO)
     elif tipo == "curar_area":

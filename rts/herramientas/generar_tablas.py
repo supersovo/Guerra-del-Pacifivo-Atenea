@@ -150,10 +150,16 @@ def main():
         a = v.get("arma") or {}
         dano = f"{a['danio']} ({cat.nombres_ataque.get(a['tipo'], a['tipo'])})" if a else "—"
         alc = a.get("alcance", "—") if a else "—"
+        cad = a.get("enfriamiento", "—") if a else "—"
+        b = v.get("arma_blanca")
+        if b:
+            # el arma blanca del cuerpo a cuerpo (el corvo del roto), después del arma principal
+            dano = f"{dano} · {b['danio']} ({cat.nombres_ataque.get(b['tipo'], b['tipo'])})"
+            alc, cad = f"{alc} · {b['alcance']}", f"{cad} · {b['enfriamiento']}"
         req = ", ".join(nombre_ed.get(r, r) for r in v.get("requisitos", [])) or "—"
         return (nombre or v["nombre"], nombre_ed.get(v.get("produce_en"), "—"), costo(v.get("costo", {})),
                 v.get("poblacion", 1), v.get("tiempo", "—"), v.get("vida"), v.get("armadura", 0), dano, alc,
-                a.get("enfriamiento", "—") if a else "—", v.get("velocidad", "—"), req)
+                cad, v.get("velocidad", "—"), req)
 
     enc_u = ["Unidad", "Se forma en", "Costo", "Pob.", "Tiempo", "Vida", "Arm.", "Daño", "Alcance", "Cadencia",
              "Velocidad", "Requiere"]

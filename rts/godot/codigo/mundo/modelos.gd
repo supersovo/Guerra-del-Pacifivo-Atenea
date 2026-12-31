@@ -19,6 +19,7 @@ const HIERRO := Color8(52, 56, 62)
 const BRONCE := Color8(184, 140, 70)
 const ORO := Color8(230, 196, 90)
 const PAJA := Color8(222, 196, 120)
+const OJOTA := Color8(78, 52, 32)
 const CARMESI := Color8(150, 24, 52)
 const BRIN := Color8(182, 160, 116)
 const MANDIL := Color8(146, 100, 58)
@@ -61,6 +62,7 @@ const P_BANDERA := 10        # ondea con el viento
 const P_ASPAS := 11          # aspas del molino: giran siempre
 const P_BRAZO_I := 12        # brazo izquierdo: bracea al marchar
 const P_SABLE := 13          # brazo del sable: tajo al atacar
+const P_CORVO := 14          # brazo izquierdo del roto con el corvo: bracea y da el tajo (acción negativa)
 
 static var _cache := {}
 static var _material: ShaderMaterial
@@ -318,6 +320,11 @@ static func ropa(base: Dictionary, propio: Dictionary, forma: String, color_juga
 		"baqueano":
 			r.merge({"casaca": Color8(120, 90, 60), "pantalon": Color8(60, 56, 50), "kepi": Color8(50, 40, 32),
 					"piel": PIEL[2], "caballo": Color8(124, 96, 70)}, true)
+		"roto":
+			# camisa de tocuyo, faja del color de la casaca de su nación, el pantalón de la nación
+			# (rojo en Chile) arremangado y chupalla de paja con cinta negra
+			r.merge({"faja": r["casaca"], "casaca": Color8(224, 214, 188), "kepi": Color8(206, 178, 104),
+					"franja": Color8(36, 30, 26), "piel": PIEL[2]}, true)
 		"zapador":
 			r.merge({"kepi": r["casaca"].darkened(0.25), "franja": CARMESI, "correaje": CUERO, "barba": true}, true)
 		"ingeniero":
@@ -352,6 +359,7 @@ static func _a_pie(k: Constructor, r: Dictionary, forma: String, insignia: Varia
 	var casaca: Color = r["casaca"]
 	var pantalon: Color = r["pantalon"]
 	var falda := forma == "cantinera" or forma == "heroina"
+	var roto := forma == "roto"
 	# piernas y botas (cada pierna se mueve al marchar), o la falda
 	if falda:
 		k.cilindro(Vector3(0, 0.025, 0), 0.105, 0.25, pantalon, 8, 0.07)
@@ -359,8 +367,16 @@ static func _a_pie(k: Constructor, r: Dictionary, forma: String, insignia: Varia
 	elif piernas:
 		for lado in [-1.0, 1.0]:
 			k.animar(P_PIERNA_I if lado < 0.0 else P_PIERNA_D, Vector3(0, 0.27, 0.042 * lado))
-			k.caja(Vector3(0.0, 0.17, 0.042 * lado), Vector3(0.068, 0.2, 0.062), pantalon)
-			k.caja(Vector3(0.012, 0.05, 0.042 * lado), Vector3(0.09, 0.055, 0.068), BOTAS)
+			if roto:
+				# pantalón arremangado a media canilla, la canilla al aire y ojotas de cuero
+				k.caja(Vector3(0.0, 0.2, 0.042 * lado), Vector3(0.068, 0.14, 0.062), pantalon)
+				k.caja(Vector3(0.0, 0.135, 0.042 * lado), Vector3(0.074, 0.02, 0.068), pantalon.darkened(0.22))
+				k.caja(Vector3(0.0, 0.085, 0.042 * lado), Vector3(0.05, 0.085, 0.046), piel)
+				k.caja(Vector3(0.022, 0.05, 0.042 * lado), Vector3(0.05, 0.03, 0.048), piel)
+				k.caja(Vector3(0.012, 0.034, 0.042 * lado), Vector3(0.088, 0.018, 0.06), OJOTA)
+			else:
+				k.caja(Vector3(0.0, 0.17, 0.042 * lado), Vector3(0.068, 0.2, 0.062), pantalon)
+				k.caja(Vector3(0.012, 0.05, 0.042 * lado), Vector3(0.09, 0.055, 0.068), BOTAS)
 		k.animar(P_FIJA)
 	# torso, poncho o blusa
 	var poncho := forma == "espia" or forma == "montonero"
@@ -368,8 +384,13 @@ static func _a_pie(k: Constructor, r: Dictionary, forma: String, insignia: Varia
 		k.cilindro(Vector3(0, 0.24, 0), 0.125, 0.23, casaca, 8, 0.05)
 	else:
 		k.caja(Vector3(0, 0.365, 0), Vector3(0.12, 0.2, 0.155), casaca)
-		k.caja(Vector3(0.061, 0.39, 0), Vector3(0.004, 0.11, 0.012), r["detalle"])       # botonadura
-		k.caja(Vector3(0, 0.28, 0), Vector3(0.126, 0.026, 0.161), r["correaje"] if forma in DE_LINEA else CUERO)
+		if roto:
+			# camisa abierta al cuello y faja ancha a la cintura
+			k.caja(Vector3(0.061, 0.44, 0), Vector3(0.004, 0.04, 0.03), piel)
+			k.caja(Vector3(0, 0.285, 0), Vector3(0.128, 0.046, 0.163), r["faja"])
+		else:
+			k.caja(Vector3(0.061, 0.39, 0), Vector3(0.004, 0.11, 0.012), r["detalle"])       # botonadura
+			k.caja(Vector3(0, 0.28, 0), Vector3(0.126, 0.026, 0.161), r["correaje"] if forma in DE_LINEA else CUERO)
 		if forma in DE_LINEA:
 			# correaje cruzado, mochila con la manta enrollada, cartuchera y cantimplora
 			k.caja(Vector3(0.062, 0.37, 0.0), Vector3(0.006, 0.17, 0.02), r["correaje"])
@@ -395,13 +416,21 @@ static func _a_pie(k: Constructor, r: Dictionary, forma: String, insignia: Varia
 				parte_der = P_BRAZO_ARMA
 	for lado in [-1.0, 1.0]:
 		if lado < 0.0:
-			k.animar(P_FIJA if quietos else P_BRAZO_I, Vector3(0, 0.45, -0.097))
+			var parte_izq := P_CORVO if roto and arma else P_BRAZO_I
+			k.animar(P_FIJA if quietos else parte_izq, Vector3(0, 0.45, -0.097))
 		else:
 			k.animar(parte_der, Vector3(0, 0.45, 0.097))
-		k.caja(Vector3(0.0, 0.37, 0.097 * lado), Vector3(0.052, 0.17, 0.048), casaca)
+		if roto:
+			# manga arremangada: el antebrazo al aire
+			k.caja(Vector3(0.0, 0.41, 0.097 * lado), Vector3(0.054, 0.09, 0.05), casaca)
+			k.caja(Vector3(0.006, 0.32, 0.097 * lado), Vector3(0.044, 0.1, 0.042), piel)
+		else:
+			k.caja(Vector3(0.0, 0.37, 0.097 * lado), Vector3(0.052, 0.17, 0.048), casaca)
 		k.caja(Vector3(0.012, 0.272, 0.097 * lado), Vector3(0.044, 0.04, 0.044), piel)
 		if lado > 0.0 and arma:
 			_en_la_mano(k, forma, insignia)
+		elif arma and roto:
+			_corvo(k, Vector3(0.02, 0.272, -0.112))
 		k.animar(P_FIJA)
 	if forma == "heroe_a_pie" or forma == "heroina":
 		for lado in [-1.0, 1.0]:
@@ -460,6 +489,17 @@ static func _en_la_mano(k: Constructor, forma: String, insignia: Variant) -> voi
 			_fusil(k, Vector3(0.02, 0.27, 0.12))
 
 
+## El corvo del roto, en la mano izquierda: mango de madera y hoja curva con la punta hacia abajo.
+static func _corvo(k: Constructor, mano: Vector3) -> void:
+	var a := mano + Vector3(0.035, 0.004, 0)
+	var b := a + Vector3(0.06, 0.03, 0)
+	var c := b + Vector3(0.045, -0.002, 0)
+	k.barra(mano + Vector3(-0.02, 0, 0), a, 0.01, MADERA_FUSIL, 4)
+	k.barra(a, b, 0.008, ACERO, 4)
+	k.barra(b, c, 0.007, ACERO, 4)
+	k.barra(c, c + Vector3(0.02, -0.03, 0), 0.006, ACERO, 4, 0.0)
+
+
 static func _fusil(k: Constructor, mano: Vector3) -> void:
 	# fusil al hombro, con la bayoneta calada
 	var arriba := mano + Vector3(-0.05, 0.45, 0)
@@ -473,6 +513,11 @@ static func _sombrero(k: Constructor, r: Dictionary, forma: String, base: Vector
 			k.cilindro(base + Vector3(0, -0.005, 0), 0.095, 0.012, PAJA, 10)
 			k.cilindro(base, 0.045, 0.055, PAJA.darkened(0.08), 8, 0.04)
 			k.cilindro(base + Vector3(0, 0.008, 0), 0.047, 0.012, Color8(120, 60, 40), 8)
+		"roto":
+			# chupalla: ala ancha y plana, copa baja y redonda con cinta negra
+			k.cilindro(base + Vector3(0, -0.004, 0), 0.102, 0.01, r["kepi"], 12)
+			k.cilindro(base, 0.046, 0.046, r["kepi"].darkened(0.06), 8, 0.04)
+			k.cilindro(base + Vector3(0, 0.005, 0), 0.048, 0.013, r["franja"], 8, 0.046)
 		"espia", "montonero", "baqueano":
 			k.cilindro(base + Vector3(0, -0.005, 0), 0.09, 0.012, r["kepi"], 10)
 			k.cilindro(base, 0.045, 0.06, r["kepi"].darkened(0.1), 8, 0.038)

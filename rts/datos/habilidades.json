@@ -277,5 +277,15 @@
     "incluye_naval": true,
     "enfriamiento": 40,
     "atajo": "Q"
+  },
+  "al_corvo": {
+    "nombre": "¡Al corvo!",
+    "descripcion": "Rompe filas, deja el fusil y carga con el corvo: durante 10 s busca el cuerpo a cuerpo, con +40 % de velocidad y +25 % de daño.",
+    "tipo": "potenciar_propio",
+    "objetivo": "ninguno",
+    "duracion": 10,
+    "enfriamiento": 45,
+    "efectos": [{"campo": "cuerpo_a_cuerpo", "suma": 1}, {"campo": "velocidad_pct", "suma": 40}, {"campo": "danio_pct", "suma": 25}],
+    "atajo": "Q"
   }
 }

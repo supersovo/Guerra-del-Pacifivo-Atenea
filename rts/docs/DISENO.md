@@ -68,10 +68,21 @@ TABLAS.md):
 
 - **Fusil** (infantería, cazadores): parejo contra tropas, flojo contra piezas y
   edificios.
-- **Arma blanca** (granaderos, trabajadores): fuerte contra artillería (125 %),
-  inútil contra buques; la **carga** de los granaderos duplica el daño durante el
-  primer segundo y medio del choque. Los
+- **Arma blanca** (granaderos, trabajadores, el corvo del roto): fuerte contra
+  artillería (125 %), inútil contra buques; la **carga** de los granaderos duplica
+  el daño durante el primer segundo y medio del choque. Los
   Colorados formados en cuadro reciben la mitad del daño de las armas blancas.
+- **Fusil y corvo** (roto chileno): la única tropa con dos armas. Tira con el
+  Comblain (5 de daño, alcance 4,5) y, con el enemigo encima (media casilla),
+  pelea con el corvo (14 de daño cada 0,9 s: el triple de lo que hace con el
+  fusil). Su habilidad **«¡Al corvo!»** (45 s de espera) le hace romper
+  filas y buscar el cuerpo a cuerpo durante 10 s, con +40 % de velocidad y +25 %
+  de daño; la lanza toda la tropa seleccionada a la vez. Cuesta $ 60, sin agua
+  (el infante, $ 50), y tiene 55 de vida, sin armadura (el infante, 45). Como
+  tirador rinde menos que el infante; su fuerza es la carga en masa contra la
+  infantería y las piezas (en campo llano, seis rotos que cargan barren a siete
+  infantes en línea, de costo parecido; cinco no). La caballería y la metralla
+  lo castigan. Curtido en el desierto, gasta la mitad del agua de la cantimplora.
 - **Metralla** (Gatling): destroza infantería (125 %), poco contra edificios.
 - **Granada explosiva** (cañones): daño en área, fuerte contra edificios (150 %);
   los cañones tienen alcance mínimo y deben emplazarse.
@@ -174,8 +185,8 @@ lleva al combate sin convertirlo en una planilla:
 
 ### Formaciones
 
-La infantería de fusil (infante, zapador, torpedista, montonero, Colorados)
-puede formar (tecla F):
+La infantería de fusil (infante, zapador, torpedista, montonero, Colorados,
+roto) puede formar (tecla F):
 
 | Formación | A favor | En contra |
 |-----------|---------|-----------|
@@ -297,7 +308,7 @@ en red pasa de una batalla a la siguiente.
 
 | Nación | Estilo | Ventajas | Propias |
 |--------|--------|----------|---------|
-| Chile | Ofensiva y combinada | Artillería Krupp (+1 de alcance); buques más baratos y rápidos | Zapador |
+| Chile | Ofensiva y combinada | Artillería Krupp (+1 de alcance); buques más baratos y rápidos | Zapador, Roto chileno (fusil y corvo) |
 | Perú | Defensa en profundidad y guerrilla | Trincheras y reductos más resistentes y baratos | Torpedista (minas), Montonero (se oculta) |
 | Bolivia | Infantería resistente | +10 % de vida a la infantería | Colorados (élite, cuadro) |
 | Argentina | Movilidad | Caballería más barata y rápida | Baqueano (explorador), Fortín (defensa con población) |

@@ -4,7 +4,7 @@
 // Cada vértice trae en CUSTOM0 su parte (0 = fija) y el pivote sobre el que gira. Las
 // figuras agrupadas en MultiMesh traen en INSTANCE_CUSTOM: x = fase de la marcha (rad),
 // y = paso (0 quieta, 1 en marcha), z = acción (fusil apuntado, tajo, retroceso de la
-// pieza, faena: 0 a 1), w = resaltada bajo el ratón. Las banderas y las aspas del
+// pieza, faena: 0 a 1; negativa, el tajo del corvo del roto), w = resaltada bajo el ratón. Las banderas y las aspas del
 // molino se mueven con el tiempo, aunque la malla no esté agrupada.
 shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx;
@@ -31,6 +31,7 @@ const int P_BANDERA = 10;
 const int P_ASPAS = 11;
 const int P_BRAZO_I = 12;
 const int P_SABLE = 13;
+const int P_CORVO = 14;
 
 vec3 a_lineal(vec3 c) {
 	return mix(pow((c + vec3(0.055)) / 1.055, vec3(2.4)), c / 12.92, step(c, vec3(0.04045)));
@@ -68,11 +69,14 @@ void vertex() {
 			a = -sin(fase) * 0.55 * paso;
 		} else if (parte == P_BRAZO_ARMA) {
 			// al hombro al marchar; apuntado (o la herramienta en la faena) al actuar
-			a = sin(fase) * 0.12 * paso - 1.2 * accion;
+			a = sin(fase) * 0.12 * paso - 1.2 * max(accion, 0.0);
 		} else if (parte == P_BRAZO_I) {
 			a = -sin(fase) * 0.35 * paso;
 		} else if (parte == P_SABLE) {
 			a = -1.5 * accion;
+		} else if (parte == P_CORVO) {
+			// bracea al marchar; en el golpe (acción negativa) alza el corvo y baja el tajo
+			a = -sin(fase) * 0.35 * paso + 2.0 * max(-accion, 0.0);
 		} else if (parte == P_PATA_DI) {
 			a = sin(fase) * 0.6 * paso;
 		} else if (parte == P_PATA_DD) {

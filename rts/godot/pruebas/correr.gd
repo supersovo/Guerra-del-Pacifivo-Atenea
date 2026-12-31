@@ -59,7 +59,7 @@ func _initialize() -> void:
 		return
 	for prueba in ["protocolo", "lector_por_trozos", "vision", "estado", "terreno", "tarjeta", "modelos", "lugar_costo",
 			"partes_animadas", "grupos", "guarnicion", "minimapa", "niebla_fundida", "enteros", "config", "perfil",
-			"repeticiones", "mapas_y_banderas", "campana", "instalacion", "arte", "artilleria"]:
+			"repeticiones", "mapas_y_banderas", "campana", "instalacion", "arte", "artilleria", "roto"]:
 		call("_prueba_" + prueba)
 	print("%d comprobaciones, %d fallas" % [pruebas, fallas])
 	quit(mini(fallas, 100))
@@ -890,3 +890,31 @@ func _prueba_artilleria() -> void:
 				vacias += 1
 		_igual(vacias, 0, "el tiro y la dotación de %s" % f)
 
+
+## El roto chileno: el Comblain en la diestra, el corvo en la zurda (su propia parte animada)
+## y, cuando golpea con el corvo, la acción negativa que alza el tajo sin mover el fusil.
+func _prueba_roto() -> void:
+	var t: Dictionary = cat.tipos_por_id["roto"]
+	_ok(t.get("arma_blanca") != null and t["arma_blanca"]["tipo"] == "sable", "el roto lleva arma blanca en el catálogo")
+	var p := _partes(Modelos.unidad(t, cat.uniforme_base("chile"), cat.uniforme_propio("chile", t["forma"]), Color.RED, "chile"))
+	_ok(p.has(Modelos.P_CORVO) and p.has(Modelos.P_BRAZO_ARMA), "el roto tiene el brazo del corvo y el del fusil")
+	_ok(not p.has(Modelos.P_BRAZO_I), "su brazo izquierdo es el del corvo")
+	_ok(p.has(Modelos.P_PIERNA_I) and p.has(Modelos.P_PIERNA_D), "y piernas que marchan")
+	var est := Estado.new(cat, _inicio_falso())
+	est.aplicar({"t": "inst", "k": 32, "completa": 1, "e": [[60, int(t["idx"]), 0, 64, 64, 55, 0, 0, 0]],
+			"j": {"d": 250, "a": 40, "p": 3, "pm": 10, "m": [], "i": [], "h": [], "mi": 0, "vi": [4, 30]}})
+	var ter := Terreno.new(est.terreno, est.niveles, est.w, est.h, cat.colores_terreno)
+	var tropas := Tropas.new(est, ter)
+	var e = est.ents[60]
+	var a := {"accion": 0.0}
+	e.ultima_arma = "fusil"
+	e.ultimo_disparo = Estado.reloj()
+	_ok(tropas._accion(e, a, 0.05) > 0.0, "con el fusil apunta como la infantería")
+	e.ultima_arma = "sable"
+	e.ultimo_disparo = Estado.reloj() - 0.15
+	_ok(absf(tropas._accion(e, a, 0.05) + 1.0) < 0.01, "con el corvo, el tajo en lo alto (acción -1)")
+	_igual(float(a["accion"]), 0.0, "y el fusil vuelve abajo")
+	e.ultimo_disparo = Estado.reloj() - 2.0
+	_igual(tropas._accion(e, a, 0.05), 0.0, "pasado el golpe, quieto")
+	tropas.free()
+	ter.nodo.free()

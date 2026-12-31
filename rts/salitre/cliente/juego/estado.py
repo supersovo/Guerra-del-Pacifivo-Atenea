@@ -18,7 +18,7 @@ from ...sim.mapa import Mapa
 
 class Ent:
     __slots__ = ("id", "t", "dueno", "x", "y", "x0", "y0", "x1", "y1", "t0", "vida", "dir", "fl", "ex",
-                 "tipo", "fantasma", "visto", "mov_fase", "creada", "ultimo_disparo")
+                 "tipo", "fantasma", "visto", "mov_fase", "creada", "ultimo_disparo", "ultima_arma")
 
     def __init__(self, r, tipo, ahora):
         self.id = r[0]
@@ -37,6 +37,7 @@ class Ent:
         self.mov_fase = 0.0
         self.creada = ahora
         self.ultimo_disparo = 0.0
+        self.ultima_arma = ""         # tipo de arma del último disparo ("sable": el corvo del roto)
 
     @property
     def es_unidad(self):

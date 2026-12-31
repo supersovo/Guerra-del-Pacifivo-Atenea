@@ -6,6 +6,7 @@ casillas por segundo); aquí se convierten a los enteros de la simulación
 datos: servidor y clientes deben tener el mismo contenido para jugar juntos.
 """
 
+import copy
 import hashlib
 import json
 from pathlib import Path
@@ -27,7 +28,7 @@ CAMPOS_SANIDAD = {"equipos", "segundos_herido", "vida_al_volver"}
 # Campos de los efectos temporales (auras y habilidades).
 CAMPOS_DINAMICOS = {
     "danio_pct", "armadura", "velocidad_pct", "ataque_vel_pct", "alcance", "regeneracion",
-    "inmortal", "ignora_altura", "camuflaje",
+    "inmortal", "ignora_altura", "camuflaje", "cuerpo_a_cuerpo",
 }
 CLASES_BIOLOGICAS = ("infanteria", "caballeria")
 CLASES_MECANICAS = ("artilleria", "naval")
@@ -164,6 +165,12 @@ class TipoUnidad:
             raise ContenidoError(f"{donde}: capa debe ser 'tierra' o 'agua'")
         self.capa = 0 if self.capa_nombre == "tierra" else 1
         self.arma = Arma(d["arma"], donde, tablas["multiplicadores"]) if d.get("arma") else None
+        # arma blanca de reserva (el corvo del roto): golpea cuerpo a cuerpo con su propio daño y
+        # su cadencia; con el efecto "cuerpo_a_cuerpo" (¡Al corvo!) la unidad busca el choque
+        bl = d.get("arma_blanca")
+        self.blanca = Arma(bl, donde + ".arma_blanca", tablas["multiplicadores"]) if bl else None
+        if self.blanca is not None and (self.arma is None or self.blanca.vel_proyectil):
+            raise ContenidoError(f"{donde}: 'arma_blanca' necesita un 'arma' principal y no lleva proyectil")
         self.trabajador = bool(d.get("trabajador", False))
         self.produce_en = d.get("produce_en")
         self.requisitos = tuple(d.get("requisitos", []))
@@ -205,6 +212,10 @@ class TipoUnidad:
         self.camuflaje = "camuflaje" in p
         self.camuflaje_quieto = ticks(p["camuflaje_quieto"].get("segundos", 3)) if "camuflaje_quieto" in p else 0
         self.cuadro = int(p["cuadro"].get("reduccion", 50)) if "cuadro" in p else 0
+        # curtido en el desierto (el roto): bebe menos de la cantimplora al sol
+        self.consumo_agua_pct = int(p["curtido"].get("consumo_pct", 50)) if "curtido" in p else 100
+        if self.consumo_agua_pct <= 0:
+            raise ContenidoError(f"{donde}: 'curtido.consumo_pct' debe ser positivo")
         if "carga" in p:
             self.carga_bonus = int(p["carga"].get("bonus", 100))
             self.carga_ticks = ticks(p["carga"].get("segundos", 1.5))
@@ -247,6 +258,7 @@ class TipoUnidad:
 
 class TipoEdificio:
     es_edificio = True
+    blanca = None
     clase = "edificio"
     categoria = "edificio"
     biologica = False
@@ -519,6 +531,8 @@ class Habilidad:
         self.radio = sub(d.get("radio", 0))
         self.duracion = ticks(d.get("duracion", 0))
         self.efectos = tuple(Efecto(e, CAMPOS_DINAMICOS, donde) for e in d.get("efectos", []))
+        # la carga al arma blanca (¡Al corvo!): el lanzador busca el cuerpo a cuerpo y rompe filas
+        self.cuerpo_a_cuerpo = any(e.campo == "cuerpo_a_cuerpo" for e in self.efectos)
         self.danio = int(d.get("danio", 0))
         self.tipo_danio = d.get("tipo_danio", "explosivo")
         if self.tipo_danio not in tablas["multiplicadores"]:
@@ -656,6 +670,10 @@ class Catalogo:
             if tu.biologica and tu.capa == 0 and not tu.trabajador and not tu.autonomo \
                     and tu.categoria not in self.sed.excluir:
                 tu.sed = self.sed
+                if tu.consumo_agua_pct != 100:
+                    # curtido: su propia copia de la sed, con el consumo rebajado
+                    tu.sed = copy.copy(self.sed)
+                    tu.sed.consumo = max(1, self.sed.consumo * tu.consumo_agua_pct // 100)
             tu.forma_filas = bool(self.formaciones) and self.formacion_filtro.unidad(tu)
             tu.cubre = (tu.clase in self.cobertura.clases and tu.capa == 0 and not tu.trabajador
                         and not tu.autonomo)
@@ -692,6 +710,8 @@ class Catalogo:
             if u.monta and E[u.monta].desmonta_en != u.id:
                 raise ContenidoError(f"{w}: 'monta' {u.monta}, pero ese edificio no se desmonta en {u.id}")
             for hb in u.habilidades:
+                if H[hb].cuerpo_a_cuerpo and u.blanca is None:
+                    raise ContenidoError(f"{w}: la habilidad {hb} carga al arma blanca y la unidad no tiene 'arma_blanca'")
                 if H[hb].tipo == "montar":
                     if not u.monta:
                         raise ContenidoError(f"{w}: la habilidad {hb} necesita 'monta'")

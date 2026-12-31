@@ -45,12 +45,14 @@ Costos en dinero ($) / agua: el salitre se vende en el Cuartel General a 1 $ por
 | Perú | Montonero | Barracas | $ 40 | 1 | 12 | 40 | 0 | 5 (Fusil) | 4.5 | 1.0 | 1.9 | Barracón de Instrucción |
 | Bolivia | Colorado de Bolivia | Barracas | $ 100 / 25 | 1 | 22 | 75 | 1 | 8 (Fusil) | 5 | 1.0 | 1.6 | Barracón de Instrucción |
 | Argentina | Baqueano | Caballeriza | $ 75 / 25 | 2 | 18 | 70 | 0 | 6 (Fusil) | 4 | 1.0 | 3.2 | — |
+| Chile | Roto chileno | Barracas | $ 60 | 1 | 16 | 55 | 0 | 5 (Fusil) · 14 (Arma blanca) | 4.5 · 0.5 | 1.0 · 0.9 | 1.8 | Barracón de Instrucción |
 
 - **Zapador**: Infante de ingenieros: detecta minas y unidades ocultas, destruye edificios con su carga de demolición y levanta trincheras y reductos al doble de velocidad.
 - **Torpedista**: Siembra minas ocultas ('polvorazos') que estallan al paso del enemigo. Solo los detectores las ven.
 - **Montonero**: Guerrillero de la sierra: barato y rápido. Se oculta si permanece quieto unos segundos.
 - **Colorado de Bolivia**: Infantería de élite: más vida y daño; curtida en el cuadro, recibe siempre la mitad del daño de las armas blancas, y en formación de cuadro la carga de la caballería no la arrolla.
 - **Baqueano**: Guía y rastreador a caballo: el explorador más veloz, con enorme visión; descubre espías y minas. Observador adelantado: la artillería propia que tira cerca de él dispersa la mitad.
+- **Roto chileno**: Soldado del pueblo: tira con su Comblain a media distancia y, cuerpo a cuerpo, pelea con el corvo, de mucho más daño. Curtido en el desierto, gasta la mitad del agua. Con «¡Al corvo!» rompe filas y carga.
 
 ## Héroes
 
@@ -83,7 +85,7 @@ Cada héroe es único: si cae, puede volver a formarse en el Estado Mayor (o en 
 | Cuartel General | 4×3 | $ 400 | 100 | 1500 | +10 | Trabajador chino | — |
 | Depósito de Intendencia | 2×2 | $ 100 | 25 | 400 | +10 | Carreta de agua | — |
 | Molino de agua | 3×3 | $ 75 | 30 | 500 | — | — | — |
-| Barracas | 3×3 | $ 150 | 50 | 1000 | — | Infante de línea, Cantinera, Ingeniero dinamitero, Zapador, Torpedista, Montonero, Colorado de Bolivia | Cuartel General |
+| Barracas | 3×3 | $ 150 | 50 | 1000 | — | Infante de línea, Cantinera, Ingeniero dinamitero, Zapador, Torpedista, Montonero, Colorado de Bolivia, Roto chileno | Cuartel General |
 | Maestranza | 3×3 | $ 125 | 40 | 850 | — | — | Cuartel General |
 | Hospital de campaña | 3×2 | $ 100 / 25 | 40 | 600 | — | Ambulancia | Barracas |
 | Hospital de sangre | 2×2 | $ 0 | 8 | 400 | — | — | — |
@@ -179,12 +181,13 @@ Cada héroe es único: si cae, puede volver a formarse en el Estado Mayor (o en 
 | Carga de caballería | Q | — | 45 | La caballería cercana gana +40 % de cadencia y +20 % de daño durante 8 s. |
 | Resistencia en el Morro | Q | — | 60 | +4 de armadura a las tropas cercanas durante 12 s. |
 | Rescate de náufragos | Q | — | 40 | Cura 150 de vida a buques y tropas cercanos. |
+| ¡Al corvo! | Q | — | 45 | Rompe filas, deja el fusil y carga con el corvo: durante 10 s busca el cuerpo a cuerpo, con +40 % de velocidad y +25 % de daño. |
 
 ## Naciones
 
 | Ejército | Ventajas | Propias | Nombres locales |
 |---|---|---|---|
-| Ejército de Chile | Artillería Krupp: +1 de alcance a los cañones; Dominio del mar: Buques un 25 % más baratos y un 15 % más rápidos | Zapador | Infante de línea → Infante de línea (Comblain); Cañón de montaña → Krupp de montaña; Cañón de campaña → Krupp de campaña |
+| Ejército de Chile | Artillería Krupp: +1 de alcance a los cañones; Dominio del mar: Buques un 25 % más baratos y un 15 % más rápidos | Zapador, Roto chileno | Infante de línea → Infante de línea (Comblain); Cañón de montaña → Krupp de montaña; Cañón de campaña → Krupp de campaña |
 | Ejército del Perú | Defensa de la plaza: Trincheras y reductos con +25 % de vida y un 25 % más baratos | Torpedista, Montonero | Infante de línea → Infante de línea (Peabody); Cantinera → Rabona (cantinera); Granadero a caballo → Húsar de Junín; Cazador a caballo → Carabinero a caballo; Cañón de montaña → Cañón Grieve de montaña; Cañón de campaña → Cañón White de campaña; Ametralladora Gatling → Ametralladora |
 | Ejército de Bolivia | Hijos del Altiplano: +10 % de vida a toda la infantería, incluidos los trabajadores | Colorado de Bolivia | Infante de línea → Infante (Remington); Cantinera → Rabona (cantinera); Granadero a caballo → Húsar de Bolivia; Cazador a caballo → Cazador del Murillo; Cañón de montaña → Krupp de montaña; Cañón de campaña → Krupp de campaña; Ametralladora Gatling → Ametralladora |
 | Ejército Argentino | Jinetes de la pampa: Caballería un 15 % más barata y un 10 % más rápida | Baqueano, Fortín de frontera | Infante de línea → Infante de línea (Remington Patria); Granadero a caballo → Lancero de frontera; Cazador a caballo → Carabinero a caballo; Cañón de montaña → Krupp de montaña; Cañón de campaña → Krupp de campaña; Ametralladora Gatling → Ametralladora |
@@ -225,7 +228,7 @@ La infantería y la caballería en tierra (no los trabajadores ni los camilleros
 
 ## Formaciones
 
-Forman (tecla F): Infante de línea, Zapador, Torpedista, Montonero y Colorado de Bolivia. La guarnición de una obra no forma.
+Forman (tecla F): Infante de línea, Zapador, Torpedista, Montonero, Colorado de Bolivia y Roto chileno. La guarnición de una obra no forma.
 
 | Formación | Tecla | Efectos |
 |---|---|---|

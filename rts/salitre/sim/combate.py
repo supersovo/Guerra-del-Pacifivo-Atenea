@@ -85,6 +85,25 @@ def enfriamiento_unidad(u, tick):
     return e
 
 
+def al_corvo(u, tick):
+    """¿Carga al arma blanca (¡Al corvo!)? Mientras dura, la unidad deja el fusil y busca el
+    cuerpo a cuerpo en lugar de tirar desde su alcance."""
+    return u.st.blanca is not None and not u.dentro and u.mod("cuerpo_a_cuerpo", tick) > 0
+
+
+def enfriamiento_blanca(u, tick):
+    """Ticks hasta el próximo golpe del arma blanca: la cadencia de las auras y la sed, no la de
+    la formación (que es de la fusilería)."""
+    e = u.st.blanca.enfriamiento
+    pct = u.mod("ataque_vel_pct", tick)
+    if pct:
+        e = max(1, e * 100 // (100 + pct))
+    s = u.tipo.sed
+    if s is not None and u.agua <= 0:
+        e = e * (100 + s.enfriamiento_pct) // 100
+    return e
+
+
 def danio_pct_unidad(u, tick):
     """Bonificación (%) al daño de los disparos de la unidad: auras, habilidades y formación."""
     pct = u.mod("danio_pct", tick)

@@ -190,8 +190,14 @@ Las cifras completas de cada unidad, edificio, investigación y héroe están en
   **emplazan** para disparar y se enganchan para marchar.
 - **Espía** (Estado Mayor): invisible salvo ante detectores; sabotea edificios.
 - **Transporte a vapor** y **cañonera** (muelle): para los mapas con islas.
-- **Unidades propias** de cada nación: Zapador (Chile), Torpedista y Montonero
-  (Perú), Colorados (Bolivia), Baqueano y Fortín (Argentina).
+- **Unidades propias** de cada nación: Zapador y Roto chileno (Chile), Torpedista y
+  Montonero (Perú), Colorados (Bolivia), Baqueano y Fortín (Argentina).
+- **Roto chileno** (barracas, con el barracón de instrucción): el hombre del pueblo
+  de los batallones cívicos movilizados. Tira con su Comblain a media distancia y,
+  cuerpo a cuerpo, pelea con el **corvo**, de mucho más daño. Curtido en el
+  desierto, gasta la mitad del agua. Con **«¡Al corvo!»** (tecla **Q**) toda la
+  tropa seleccionada rompe filas y carga durante 10 s, más rápida y con más daño.
+  Rinde cargando en grupo: un roto solo cae bajo el fuego antes de llegar.
 - **Héroes**: cada nación tiene de cuatro a cinco, todos personajes reales. Su
   **aura de mando** mejora el daño, la armadura, la velocidad o la curación de la
   tropa cercana, y cada uno tiene una habilidad (tecla **Q**).
@@ -304,7 +310,7 @@ agua, 2 de población) y acompaña a las columnas:
 ### Formaciones de la infantería
 
 Con la infantería de fusil seleccionada (infante, zapador, torpedista, montonero,
-Colorados), el botón **Formación** (tecla **F**) abre el submenú:
+Colorados, roto), el botón **Formación** (tecla **F**) abre el submenú:
 
 | Formación | Tecla | Efecto |
 |-----------|-------|--------|

@@ -43,6 +43,7 @@ Todas las rutas son relativas a `rts/`, salvo que se indique otra cosa.
 **Tecnología y ejército**
 - Árbol de edificios: barracas → hospital, trinchera, barracón → caballeriza → telégrafos → estado mayor / parque de artillería; además maestranza → muelle.
 - Armas: infantería, cantineras (curan), ingenieros dinamiteros, caballería, cañones que se **emplazan**, ametralladoras Gatling, espías, buques, **carretas de agua**, unidades propias de cada nación y **héroes** históricos. Cada héroe tiene un aura de mando y una habilidad (tecla Q).
+- **Cuerpo a cuerpo:** el **roto chileno** lleva dos armas: el Comblain a distancia y el **corvo** (arma blanca, de mucho más daño) cuerpo a cuerpo. Con «¡Al corvo!» toda la tropa seleccionada rompe filas y carga; curtido en el desierto, gasta la mitad del agua.
 
 **Terreno, combate y niebla**
 - Hay **tres niveles de altura**. Desde abajo no se ve lo de arriba, y quien dispara cuesta arriba falla el 30 % de los tiros (los cañones con CEP no fallan: dispersan un 50 % más). Las **rampas** son los únicos accesos entre niveles.
@@ -455,6 +456,10 @@ En cada tick:
 - **Explosiones:** `explotar()` hace daño en área (`salpicadura`).
 - **Muerte:** `danar()` resta vida, da experiencia (`veterania.por_danio`), avisa del ataque y, si corresponde, llama a `matar`.
 - **Eventos:** `"dis"` (disparo), `"pro"` (proyectil) y `"exp"` (explosión).
+- **Arma blanca** (`tipo.blanca`, del `arma_blanca` del JSON; hoy solo el roto y su corvo):
+  - `stats.calcular` arma `st.blanca`, un `Golpe`: el daño con `danio_pct` pero sin los bonos fijos del arma de fuego (el Comblain de las mejoras), alcance fijo, sin salpicadura y la cadencia con `ataque_vel_pct`.
+  - En `comportamiento.atacar`, si el blanco está a `st.blanca.alcance` o menos y el arma blanca puede herirlo (`arma_puede`: el corvo solo a tierra), golpea con ella: `combate.disparar` con el `Golpe`, así que el evento `"dis"` lleva el tipo `sable` (los clientes dibujan entonces el corvo). Su espera es `enfriamiento_blanca` (aura y sed, sin la cadencia de la formación). Si no, dispara el arma principal como siempre.
+  - Con el efecto dinámico `cuerpo_a_cuerpo` (`combate.al_corvo`; nunca en guarnición) busca el cuerpo a cuerpo: su alcance de ataque pasa a ser el del arma blanca, de modo que se acerca en vez de tirar desde lejos. Con «mantener posición» (no puede moverse) sigue tirando desde su lugar.
 
 ### 5.7 Caminos (`ruta.py`)
 
@@ -570,10 +575,12 @@ El herido dura `segundos_herido` (40 s, más lo que sumen las mejoras).
 **Lanzamiento**
 - `lanzar(m, c, h, x, y, obj)` aplica la habilidad. Antes, `error_lanzar(m, c, h)` comprueba la energía, el enfriamiento, el tope de minas y que no se esté desmontando ya. El alcance lo resuelve `orden_habilidad`, que acerca a la unidad antes de lanzar.
 - Las acciones con retardo usan `m.programar(...)` y se ejecutan en `ejecutar_programado`.
+- `potenciar_propio` la lanza **toda la tropa apta de la selección** a la vez (`comandos.c_habilidad`, cada una con su energía y su espera), no solo la más cercana al punto: así carga un batallón de rotos entero. Antes la usaba solo un héroe único (Abaroa), al que no le cambia nada.
+- Si la habilidad tiene el efecto `cuerpo_a_cuerpo` (`Habilidad.cuerpo_a_cuerpo`), al lanzarla la unidad además **rompe filas** (`c.formacion = None`).
 
 ### 5.13 Agua, sed y abastecimiento (`logistica.py`)
 
-**Quién tiene sed:** `tipo.sed` es la tabla `sed` del catálogo para las unidades biológicas de tierra que no son trabajadores, `autonomo` ni de una categoría excluida; para las demás es `None`.
+**Quién tiene sed:** `tipo.sed` es la tabla `sed` del catálogo para las unidades biológicas de tierra que no son trabajadores, `autonomo` ni de una categoría excluida; para las demás es `None`. Con la pasiva `curtido` (el roto), `tipo.sed` es una copia con `consumo × consumo_pct / 100` (mínimo 1; `tipo.consumo_agua_pct`, 100 sin la pasiva).
 
 **`sed(m, u, t)`**, al final de cada tick de la unidad (`_fin_tick`):
 - toma el calor de la casilla (`m.calor`); a la sombra (`COB_SOMBRA`), solo `sombra_pct`. Solo la infantería detenida (`tipo.cubre`) tiene la cobertura y la sombra: la caballería con sed nunca está a la sombra;
@@ -638,8 +645,9 @@ Los avisos `sed` y `calor` van solo al dueño, con un intervalo mínimo (`aviso`
 | `monta` | Edificio que levanta y en el que se convierte (ambulancia). |
 | `estanque` | Pipa de agua `{capacidad, radio, reparto}` (carreta de agua): capacidad en puntos, radio en casillas y reparto por soldado y por segundo. |
 | `arma` | También admite `alcance_min`, `salpicadura`, `proyectil` (velocidad) y `cep` (error circular probable por casilla de distancia; solo con `proyectil`). Su `objetivos` vale `tierra`, `agua` o `ambos`. |
+| `arma_blanca` | Segunda arma, para el cuerpo a cuerpo (el corvo del roto): `{tipo, danio, alcance, enfriamiento, objetivos}`, sin proyectil y siempre junto a un `arma` principal (§5.6). |
 
-**Pasivas** (`pasivas`): `detector`, `camuflaje`, `camuflaje_quieto`, `cuadro` (la pasiva de los Colorados contra el sable; no es la formación), `carga`, `bonus_edificios`, `no_adquiere` (no elige blancos sola), `autonomo` (camilleros), `observador: {radio}` (espía y baqueano: la artillería propia o aliada que tira contra un blanco a menos de `radio` casillas de ellos dispersa la mitad, `observador_pct`; no cuenta si está `dentro`) y `constructor: {edificios, velocidad}`.
+**Pasivas** (`pasivas`): `detector`, `camuflaje`, `camuflaje_quieto`, `cuadro` (la pasiva de los Colorados contra el sable; no es la formación), `carga`, `bonus_edificios`, `no_adquiere` (no elige blancos sola), `autonomo` (camilleros), `observador: {radio}` (espía y baqueano: la artillería propia o aliada que tira contra un blanco a menos de `radio` casillas de ellos dispersa la mitad, `observador_pct`; no cuenta si está `dentro`), `curtido: {consumo_pct}` (el roto: gasta ese porcentaje del agua, §5.13) y `constructor: {edificios, velocidad}`.
 
 **Valores de referencia**
 - Clases de armadura: `infanteria`, `caballeria`, `artilleria`, `naval` y `edificio` (en `tablas.json → clases_armadura`).
@@ -647,7 +655,7 @@ Los avisos `sed` y `calor` van solo al dueño, con un intervalo mínimo (`aviso`
 
 **Ids actuales**
 - Unidades comunes: `trabajador`, `infante`, `cantinera`, `camilleros`, `ambulancia`, `carreta_agua`, `ingeniero`, `granadero`, `cazador`, `artilleria_montana`, `canon_campana`, `gatling`, `espia`, `transporte`, `canonera`.
-- Unidades propias de cada nación: `zapador`, `torpedista`, `montonero`, `colorado`, `baqueano`.
+- Unidades propias de cada nación: `zapador`, `torpedista`, `montonero`, `colorado`, `baqueano` y `roto` (Chile; el último del archivo, índice de red 37).
 - Héroes: `baquedano`, `san_martin`, `velasquez`, `irene_morales`, `prat`, `bolognesi`, `caceres`, `ugarte`, `grau`, `campero`, `abaroa`, `camacho`, `zeballos`, `roca`, `villegas`, `saenz_pena`, `piedrabuena`.
 
 ### 6.2 Edificio (`edificios.json`)
@@ -686,7 +694,7 @@ Los avisos `sed` y `calor` van solo al dueño, con un intervalo mínimo (`aviso`
 
 **Campos estáticos** (`CAMPOS_ESTATICOS`): `danio`, `danio_pct`, `armadura`, `alcance`, `vida`, `vida_pct`, `velocidad_pct`, `ataque_vel_pct`, `vision`, `curacion_pct`, `energia_max`, `salpicadura`, `carga_pct`, `costo_pct`.
 
-**Campos dinámicos** (`CAMPOS_DINAMICOS`, para auras y habilidades): `danio_pct`, `armadura`, `velocidad_pct`, `ataque_vel_pct`, `alcance`, `regeneracion`, `inmortal`, `ignora_altura`, `camuflaje`.
+**Campos dinámicos** (`CAMPOS_DINAMICOS`, para auras y habilidades): `danio_pct`, `armadura`, `velocidad_pct`, `ataque_vel_pct`, `alcance`, `regeneracion`, `inmortal`, `ignora_altura`, `camuflaje`, `cuerpo_a_cuerpo` (busca el cuerpo a cuerpo con el arma blanca: «¡Al corvo!»).
 
 **Filtro** (`objetivo`): `clases`, `categorias`, `excluir_categorias`, `armas`, `unidades`, `edificios`, `capa`, `biologica`.
 
@@ -738,6 +746,7 @@ Los avisos `sed` y `calor` van solo al dueño, con un intervalo mínimo (`aviso`
 - Una habilidad de tipo `montar` exige `monta`; un edificio con `desmonta_en` exige la habilidad `desmontar`.
 - No puede haber ids repetidos entre unidades y edificios.
 - `Catalogo.hospitales` reúne los edificios con camilleros.
+- Una unidad con una habilidad de efecto `cuerpo_a_cuerpo` debe tener `arma_blanca`. En el constructor de `TipoUnidad`: `arma_blanca` necesita un `arma` principal y no lleva proyectil, y `curtido.consumo_pct` debe ser positivo.
 
 **Validaciones de la 0.13.0.** No están en `_validar` sino en los constructores:
 - `Arma`: `cep` solo vale con `proyectil`.
@@ -932,7 +941,22 @@ En los dos casos, el cliente se conecta a él igual que a uno remoto.
 
 **Barracas sin agua** (`_eleccion_barracas`, `_produccion`)
 - `_tropa_de_barracas` elige como antes: la cantinera (una por cada siete infantes), el ingeniero (uno por cada nueve), las tropas especiales del barracón y, si no, el infante. Si la elegida pide un agua que no hay, descontada la de la reserva, `_eleccion_barracas` forma un infante en su lugar. Antes las barracas se quedaban paradas esperando el agua, con el dinero en caja.
-- Lo que no gasta agua (el infante y el montonero, las únicas tropas así de `_produccion`) no espera el agua de la reserva: le basta el dinero que sobra después de ella. Antes, mientras la reserva de la próxima obra o de la pieza esperaba su agua, tampoco se formaba un infante.
+- Lo que no gasta agua (el infante, el montonero y el roto, las únicas tropas así de `_produccion`) no espera el agua de la reserva: le basta el dinero que sobra después de ella. Antes, mientras la reserva de la próxima obra o de la pieza esperaba su agua, tampoco se formaba un infante.
+
+**Tropas especiales de las barracas** (`ESPECIAL_BARRACAS`, `_tropa_de_barracas`)
+- Cada tropa especial que forman las barracas lleva su cupo: una por cada N infantes, hasta un tope. Zapador y torpedista, una cada 5 hasta 6; montonero y colorado, una cada 5 hasta 12; el **roto**, una cada 5 hasta 6, como el zapador (pide el barracón de instrucción, como en el juego; por qué tan pocos, más abajo).
+- **«¡Al corvo!»** (`_habilidades` → `_a_la_carga`): los rotos cargan **juntos**. Un roto la lanza si tiene el 40 % de su vida o más, si a 6 casillas hay al menos dos rotos (él incluido) con la habilidad lista y ese 40 %, y si a la vista, a 5 casillas o menos, hay enemigos de tierra de la clase de blindaje `infanteria` o `artilleria` (las piezas, pero también la ambulancia y la carreta de agua). Nunca con caballería enemiga a 5 casillas, que arrollaría a los rotos en la carga.
+- **Por qué en grupo:** con la primera regla (cada roto por su cuenta, con dos enemigos a 5 casillas), en 4 duelos el 91 % de los rotos que cargaban caía antes de 10 s y solo el 31 % de las cargas llegaba a golpear. En campo llano (una escaramuza en `U.mundo`, que da lo mismo con cualquier semilla), seis rotos que cargan barren a siete infantes peruanos en línea y conservan cuatro; cinco que cargan caen todos tras abatir a cuatro, y seis rotos que solo tiran caen todos y dejan seis infantes en pie. Siete infantes chilenos, del costo de seis rotos, también ganan y conservan cuatro, pero con menos vida.
+- **Por qué tan pocos:** en manos de la IA el roto tira mucho más de lo que carga, y como tirador rinde menos que el infante (5 de daño y no 6, alcance 4,5 y no 5, y $ 10 más). La medición: 48 duelos IA contra IA de 20 minutos, como los de `herramientas/duelo_ia.py`, en *Soldado de línea*. Fueron Chile contra Perú en Alto de la Alianza, Cuatro Naciones, Islas de Chincha, Morro de Arica, Pampa del Tamarugal y Quebrada de Tarapacá, con las semillas 1879, 1880, 2024 y 2025, en los dos puestos. Las cifras del roto son de la IA chilena, por partida.
+
+| La IA chilena | Gana Chile | Gana Perú | Sin vencedor | Rotos formados | Rotos que lanzan «¡Al corvo!» | Golpes de corvo |
+|---|---|---|---|---|---|---|
+| Sin el roto | 22 | 13 | 13 | — | — | — |
+| Un roto cada 3 infantes, hasta 12; cargan de a tres | 13 | 21 | 14 | 10,5 | 2,9 | 8,5 |
+| Un roto cada 5 infantes, hasta 6; cargan de a tres | 12 | 16 | 20 | 7,9 | 0,7 | 4,9 |
+| **Un roto cada 5 infantes, hasta 6; cargan de a dos (la de ahora)** | **15** | **15** | **18** | **6,9** | **2,6** | **5,9** |
+
+- Si la IA no forma rotos, los duelos dan exactamente lo mismo que antes de existir el roto (mismo vencedor y mismo minuto), así que la diferencia es del roto mismo. Con la regla de ahora, la diferencia está dentro del ruido de estos duelos (el mismo duelo cambia de vencedor de una tanda a otra), pero todas las variantes probadas quedaron por debajo de la IA sin rotos. Queda por hacer que la IA guarde a los rotos detrás de la línea hasta la carga, en vez de usarlos de tiradores.
 
 **Artillería** (`_pieza_que_falta`, `_pieza_deseada`, `_formar_pieza`, `_artilleria`)
 - **Cuántas:** la primera pieza llega con 8 de población del resto del ejército (`TROPA_PRIMERA_PIEZA`, solo unidades con arma) y cada 10 más (`TROPA_POR_PIEZA`) suman otra, hasta el cupo de `DIFICULTADES["artilleria"]`.
@@ -1063,7 +1087,8 @@ Ver §14.
 **Sonido**
 - Los efectos se sintetizan al iniciar.
 - Las voces (`recursos/sonidos/voces/<clave>_<n>.ogg`) se cargan la primera vez que se dicen y tienen prioridades: selección < orden < aviso < alarma.
-- `grupo_voz(tipo)` elige el grupo de voces de cada unidad: `seleccion_<grupo>`, `mover_<grupo>`, etc. (la carreta de agua tiene el grupo `carreta`). Al formarse, cada unidad dice `lista_<id>`. Los avisos `sed` y `calor` y las órdenes de formación (`formacion_<id>`) tienen sus voces.
+- `grupo_voz(tipo)` elige el grupo de voces de cada unidad: `seleccion_<grupo>`, `mover_<grupo>`, etc. (la carreta de agua tiene el grupo `carreta`; el roto, `roto`). Al formarse, cada unidad dice `lista_<id>`. Los avisos `sed` y `calor` y las órdenes de formación (`formacion_<id>`) tienen sus voces. Una habilidad propia con voz `hab_<id>` la dice la tropa en lugar del toque de corneta («¡Al corvo, muchachos!»).
+- **El corvo a la vista:** el evento `"dis"` deja en `Ent.ultima_arma` el tipo de ataque. Si es `sable` y la unidad tiene arma blanca, `Vista` dibuja el cuadro 5 de la figura (el corvo en alto y el fusil a la espalda) en lugar del 3 (el disparo). Una unidad futura con arma blanca de otro tipo de ataque necesitará tocar esa condición (y la de `Tropas._accion` en Godot).
 - La música son dos pistas `.ogg`: `marcha` y `campana`.
 
 **Datos del usuario** (en la carpeta de `rutas.dir_usuario()`)
@@ -1086,7 +1111,7 @@ Proyecto de Godot 4.7 en GDScript que reemplaza solo la parte gráfica. Se hizo 
 
 **Piezas**
 - `Terreno`: alturas por esquina (rampas alisadas, lomas de roca, quebradas hundidas, mar bajo `NIVEL_AGUA`), paredes entre casillas desparejas, base y marco del diorama, decorados con `MultiMesh`, `altura_en(x, z)` e `interseccion(origen, dir)` (el rayo del ratón).
-- `Modelos`: `Constructor` arma mallas con caras planas, color en los vértices y, en `CUSTOM0`, la parte animada y su pivote (`animar(P_..., pivote)`; constantes `P_PIERNA_I` … `P_SABLE`, las mismas que usa `modelo.gdshader`); `_copiar` lleva los pivotes al lugar nuevo. `unidad()` (con `extra` «herido» o «sin_peana»), `edificio()`, `andamio()`, `salitre()`, `pozo()`, `convoy()`, `caido()`, `anillo_seleccion(color, figura)`, `marca_formacion()`, `galones()`, `gota()` y `puestos_guarnicion(forma)`, en caché por forma, nación y color. Un solo `ShaderMaterial` (`modelo.gdshader`) para todos. `escala(tipo)` agranda la tropa (×1,45) dentro del radio de la simulación.
+- `Modelos`: `Constructor` arma mallas con caras planas, color en los vértices y, en `CUSTOM0`, la parte animada y su pivote (`animar(P_..., pivote)`; constantes `P_PIERNA_I` … `P_CORVO`, las mismas que usa `modelo.gdshader`; `P_CORVO` es el brazo izquierdo del roto, que bracea y, con la acción negativa que da `Tropas._accion` cuando golpea con el corvo, alza el tajo sin mover el brazo del fusil); `_copiar` lleva los pivotes al lugar nuevo. `unidad()` (con `extra` «herido» o «sin_peana»), `edificio()`, `andamio()`, `salitre()`, `pozo()`, `convoy()`, `caido()`, `anillo_seleccion(color, figura)`, `marca_formacion()`, `galones()`, `gota()` y `puestos_guarnicion(forma)`, en caché por forma, nación y color. Un solo `ShaderMaterial` (`modelo.gdshader`) para todos. `escala(tipo)` agranda la tropa (×1,45) dentro del radio de la simulación.
 - `Tropas`: las tropas y los convoyes, en grupos de `MultiMesh` (`Grupo`: uno por malla, se vuelve a llenar en cada cuadro con 20 números por figura: transformación, color blanco y `INSTANCE_CUSTOM` = fase de la marcha, paso, acción, resaltado); las obras, yacimientos, minas y heridos, como nodos sueltos que se vuelven a vestir cuando cambia `_clave(e)`; las unidades con modelo en `arte/`, como nodos con su `AnimationPlayer` (quieto, marcha con el paso a su velocidad, acción al disparar o al curar —`Ent.ultima_cura`—; sin animaciones, se bambolean al marchar y se inclinan en la acción) sobre una peana del color del jugador (`escala_peana`: más ancha si el modelo pisa ancho), y `soltar_figura(id)` entrega la de una baja para que caiga en el campo; la guarnición en sus puestos, los anillos según la formación, las marcas de la infantería formada, los galones y la gota; `radio()`, `alto()`, `punto()` y `puntos_eleccion()` (el ratón elige una pieza también por su tiro).
 - `Bateria` (`mundo/bateria.gd`): las piezas de artillería con su tiro y su dotación, agrupadas como el resto de la tropa. La de campaña lleva avantrén, seis caballos en tres parejas con un conductor en el de la izquierda de cada una, jefe de pieza a caballo y seis sirvientes; la de montaña va desarmada en cinco mulas (tubo, cureña, ruedas y dos con cofres) con sus arrieros, jefe y cuatro sirvientes; la ametralladora, avantrén ligero, dos caballos, jefe y tres sirvientes. En marcha la pieza va enganchada al revés con la flecha en alto y el tiro delante; en batería mira al enemigo, cada sirviente en su puesto (los proveedores van y vienen con las granadas) y el tiro espera detrás, vuelto a la retaguardia. La pieza queda siempre en el lugar de la unidad (de ahí salen los disparos). La de campaña sigue a las banderas `EMPLAZADA` y `EMPLAZANDO` (en batería si son distintas); las otras entran en batería al hacer fuego y salen al marchar. La maniobra (`anim.bat.t` de 0 a 1, en `MANIOBRA` segundos): se suelta la flecha, bajan los del cofre, el tiro da la vuelta por la derecha (un giro rígido de 180° en torno al punto medio entre su lugar adelante y atrás) y la pieza se gira; la de montaña se arma con las partes que traen las mulas. Los modelos (`Modelos.caballo_tiro`, `jefe_pieza`, `artillero` en cinco poses, `mula`, `avantren`, `pieza`, `parte_montana`) se guardan en caché por nación y color. `registrar` deja en `registro` lo que se dibujó en el último cuadro, para las pruebas.
 - `Arte` (`mundo/arte.gd`): lo hecho fuera del juego, que reemplaza unidad por unidad a lo dibujado por código (convenciones en `godot/arte/LEEME.md`). `retrato(tipo, nación)` da el retrato pintado (`arte/retratos/<tipo>_<nación>.png` o `<tipo>.png`), que muestran la ficha del `Hud` y el Archivo; `modelo(forma, nación, alto)` carga `arte/unidades/<forma>/<forma>_<nación>.glb` (o `<forma>.glb`) con su `.json` optativo (`animaciones`, `alto`, `giro`, `marcha`, `brillo`), lo mide (también lo que pisa: `pie`), deja casi mates sus materiales y adivina las animaciones por sus nombres usuales (los bucles empiezan en un momento al azar, para que la tropa no marche al mismo compás); `instanciar` lo pone de pie, de la altura de la figura del juego (`Tropas.alto_juego`) y mirando a +X; `animar(figura, m, estado, velocidad)`. Todo en caché; `registrar` (para las pruebas) pone un modelo cualquiera en lugar de una forma.
@@ -1132,8 +1157,9 @@ Para medir el efecto, deje a la IA contra la IA sin red, como en `test_determini
 3. Voces: la prueba `test_voces_de_la_tropa` **exige** que exista `lista_<id>` para toda unidad formable, y `seleccion_<grupo>` y `mover_<grupo>` para su grupo de voces.
    - Para generarlas, agregue las frases en `herramientas/generar_voces.py` (`FRASES`) y corra el script. Necesita `kokoro-onnx`, `soundfile` y los archivos del modelo; están en el comentario inicial del script.
    - Si no puede generarlas, no borre la prueba: dígalo y pida que las generen.
-4. Si la IA debe usarla, edite `ia/ia.py` (`_produccion` o `_eleccion_barracas`).
+4. Si la IA debe usarla, edite `ia/ia.py` (`_produccion` o `_eleccion_barracas`; una tropa especial de las barracas, en `ESPECIAL_BARRACAS` con su cupo).
 5. Escriba una prueba en `tests/test_simulacion.py`, regenere las tablas y actualice `README.md` y `docs/DISENO.md`.
+Ejemplo completo: el roto (`git log --grep roto`), que tocó los datos, el catálogo (`arma_blanca`, la pasiva `curtido`, el efecto `cuerpo_a_cuerpo`), la simulación, la IA, los dos clientes (dibujo, cuadro del corvo, ícono, voces, ficha y modelo 3D) y las pruebas.
 
 **Agregar un edificio**
 1. Escriba la entrada en `datos/edificios.json`: `tamano`, `menu` y `atajo` libre dentro de su menú.
@@ -1190,12 +1216,12 @@ python -m pytest -q tests/test_simulacion.py -k camilleros   # una parte
 
 | Archivo | Qué cubre |
 |---|---|
-| `test_simulacion.py` | Economía, obras, combate, curación, auras, habilidades, minas, artillería, altura, transporte, trincheras, guarniciones, veteranía, heridos y camilleros (caminos por tramos, islas, puestos), ambulancia, instrucción, veteranos que llegan con el cuartel, retirada, llegada en tren o carreta, sed y golpe de calor, carreta de agua, guarnición que bebe en el cuartel, formaciones (y el cuadro contra la carga), dispersión de la artillería en enteros y su determinismo, cobertura, la IA (el dinero de las obras encargadas, dos IA sin «Falta dinero», su batería según la tropa, la reserva para la pieza, el parque que no investiga mientras falte una y las piezas detrás del frente; el plan de obras de Fácil, que llega al parque; la obra a medio levantar que retoma y el infante que forman las barracas cuando falta el agua), determinismo y repeticiones. |
+| `test_simulacion.py` | Economía, obras, combate, curación, auras, habilidades, minas, artillería, altura, transporte, trincheras, guarniciones, veteranía, heridos y camilleros (caminos por tramos, islas, puestos), ambulancia, instrucción, veteranos que llegan con el cuartel, retirada, llegada en tren o carreta, sed y golpe de calor, carreta de agua, guarnición que bebe en el cuartel, formaciones (y el cuadro contra la carga), dispersión de la artillería en enteros y su determinismo, cobertura, el roto (fusil a distancia y corvo cuerpo a cuerpo, «¡Al corvo!» de toda la tropa seleccionada, mantener posición, curtido al sol, la IA chilena que lo forma y lo lanza en grupo, pero no solo ni con caballería enemiga cerca), la IA (el dinero de las obras encargadas, dos IA sin «Falta dinero», su batería según la tropa, la reserva para la pieza, el parque que no investiga mientras falte una y las piezas detrás del frente; el plan de obras de Fácil, que llega al parque; la obra a medio levantar que retoma y el infante que forman las barracas cuando falta el agua), determinismo y repeticiones. |
 | `test_contenido.py` | Catálogo, reglas de población, héroes por nación, mapas oficiales y campaña. |
 | `test_red.py` | Protocolo, huella, cuentas, partida de dos jugadores por TCP con ELO, escaramuza y reconexión, veteranos de la campaña y serie de campaña en red. |
 | `test_cliente.py` | Todas las pantallas, escaramuza, ambulancia en el cliente, formaciones, sed, carreta y viento en el cliente, volumen, casas fuertes, campaña, multijugador completo, clics con la ventana agrandada (eventos nativos de SDL), uniformes, voces, cámara por el borde. |
 | `test_empaquetado.py` | Ícono de macOS; los nombres de los ejecutables (cliente 3D, versión clásica, servidor) iguales en `salitre.spec`, `salitre.iss`, los guiones de `instalador/`, la CI y el cliente 3D; los presets de `godot/export_presets.cfg` contra `exportar_cliente3d.py` y `plantillas_godot.py`; la versión de Godot de la CI y la del proyecto. |
-| `test_godot.py` | Cliente 3D: el catálogo de Godot al día y en el orden de la red, el servidor privado que se cierra con el juego; con `SALITRE_GODOT`, las 382 comprobaciones de `godot/pruebas/correr.gd` (también las carpetas de una instalación, el arte hecho fuera del juego y la artillería con su tiro, en marcha, en la maniobra y en batería), la niebla de Godot comparada casilla por casilla con `sim/vision.py`, la campaña (60 batallas seguidas, con fichas dañadas) y 400 nombres de veteranos comparados con `contenido/campanas.py` y `contenido/nombres.py`, una batalla IA contra IA (`herramientas/duelo_ia.py`) vista como espectador sin errores de guion, la prueba de humo de punta a punta (menú, servidor privado, escaramuza, marcha, minimapa, formar y cancelar, depósito en obra, conversación, menú con el volumen, rendición, parte de guerra y la escaramuza en el perfil) y los recorridos de `godot/pruebas/recorrido.gd`: todas las pantallas (y el botón de la versión clásica), una batalla de la campaña que queda en el escalafón y el multijugador contra un servidor dedicado (salón, sala con la IA, batalla, parte, sala y salón). |
+| `test_godot.py` | Cliente 3D: el catálogo de Godot al día y en el orden de la red, el servidor privado que se cierra con el juego; con `SALITRE_GODOT`, las 391 comprobaciones de `godot/pruebas/correr.gd` (también las carpetas de una instalación, el arte hecho fuera del juego, la artillería con su tiro, en marcha, en la maniobra y en batería, y el roto con su brazo del corvo y el tajo), la niebla de Godot comparada casilla por casilla con `sim/vision.py`, la campaña (60 batallas seguidas, con fichas dañadas) y 400 nombres de veteranos comparados con `contenido/campanas.py` y `contenido/nombres.py`, una batalla IA contra IA (`herramientas/duelo_ia.py`) vista como espectador sin errores de guion, la prueba de humo de punta a punta (menú, servidor privado, escaramuza, marcha, minimapa, formar y cancelar, depósito en obra, conversación, menú con el volumen, rendición, parte de guerra y la escaramuza en el perfil) y los recorridos de `godot/pruebas/recorrido.gd`: todas las pantallas (y el botón de la versión clásica), una batalla de la campaña que queda en el escalafón y el multijugador contra un servidor dedicado (salón, sala con la IA, batalla, parte, sala y salón). |
 
 **Ayudas para escribir pruebas** (`tests/utilidades.py`)
 - `cat()` carga el catálogo.

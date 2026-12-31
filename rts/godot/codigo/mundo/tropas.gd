@@ -338,6 +338,10 @@ func _accion(e, a: Dictionary, delta: float) -> float:
 		return clampf(1.0 - desde / 0.3, 0.0, 1.0)
 	if forma in MONTADOS or forma in ["heroe_a_pie", "heroina", "montonero"]:
 		return clampf(1.0 - absf(desde - 0.15) / 0.2, 0.0, 1.0)
+	if e.tipo.get("arma_blanca") != null and e.ultima_arma == "sable":
+		# el roto golpea con el corvo: alza el brazo y baja el tajo (acción negativa)
+		a["accion"] = 0.0
+		return -clampf(1.0 - absf(desde - 0.15) / 0.2, 0.0, 1.0)
 	if e.tipo.get("trabajador", false):
 		if e.fl & cat.bandera("TRABAJA"):
 			return 0.35 + 0.35 * sin(_t * 7.0 + e.id)

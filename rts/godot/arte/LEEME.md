@@ -70,3 +70,22 @@ receta de cada uno están en `arte_fuente/` (ver su LEEME). Así se hicieron la 
 
 `pruebas/arte/figura_prueba.glb` es un muñeco de ejemplo para las pruebas (no va en el
 juego); `pruebas/hacer_figura_prueba.gd` lo vuelve a generar.
+
+## Ficha para la lámina: el roto chileno
+
+Por ahora el roto se dibuja por código (`Modelos._a_pie`, forma `roto`). Su modelo iría en
+`unidades/roto/roto_chile.glb`, y la lámina para Hi3D o Kimi debería mostrar:
+
+- Un hombre del pueblo de 1879–1880, movilizado en los batallones cívicos (el Atacama
+  se formó con mineros): peón, gañán o minero, moreno, de bigote, curtido por el sol.
+- Chupalla de paja de ala ancha y plana, de copa baja, con cinta negra.
+- Camisa de tocuyo color crudo, abierta al cuello y arremangada hasta el codo.
+- Faja ancha azul a la cintura, en lugar del correaje.
+- Pantalón rojo del ejército (lo único del uniforme), arremangado a media canilla.
+- Ojotas de cuero, con las canillas al aire.
+- El fusil Comblain en la mano derecha y el **corvo** en la izquierda: un cuchillo corto de
+  hoja curva, con la punta vuelta hacia adentro como una garra.
+- Animaciones: quieto, marcha, fuego con el Comblain, el tajo del corvo (alzarlo y bajarlo)
+  y muerte. Hoy un modelo de esta carpeta tiene una sola animación de acción (el fuego).
+  Para el tajo del corvo habrá que sumar una segunda acción en `codigo/mundo/arte.gd`.
+  Mientras tanto, la figura dibujada por código hace el tajo con su brazo izquierdo.

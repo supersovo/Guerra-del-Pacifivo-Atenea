@@ -1390,3 +1390,148 @@ def test_ia_forma_un_infante_si_la_tropa_de_las_barracas_pide_un_agua_que_no_hay
     # con la reserva de la próxima obra (la caballeriza: 150 $ y 100 de agua) y menos agua que eso
     assert barracas_con(1000, 60, (150, 100)) == ["infante"]
     assert barracas_con(180, 60, (150, 100)) == []           # el dinero de la obra no se toca
+
+
+# ----------------------------------------------------------------------
+# El roto chileno: fusil, corvo, ¡Al corvo! y curtido en el desierto
+def _armas_de(m, u, segundos):
+    """Las armas con que golpea la unidad en los próximos segundos (eventos "dis")."""
+    armas = []
+    for _ in range(int(segundos * S)):
+        m.paso()
+        armas += [ev[3] for _d, ev in m.eventos if ev[0] == "dis" and ev[1] == u.id]
+    return armas
+
+
+def test_el_roto_tira_con_el_fusil_y_pelea_con_el_corvo_cuerpo_a_cuerpo():
+    from salitre.sim import combate
+    m = U.mundo()
+    roto = _unidad(m, 0, "roto", 30, 30)
+    st = roto.st
+    assert st.blanca.danio == 14 and st.danio == 5
+    # a cuatro casillas tira con el Comblain, sin moverse de su lugar
+    lejos = _unidad(m, 1, "infante", 34, 30)
+    m.comando(1, {"c": "mantener", "u": [lejos.id]})
+    x0 = roto.x
+    armas = _armas_de(m, roto, 3)
+    assert armas and set(armas) == {"fusil"}
+    assert abs(roto.x - x0) < TILE // 4
+    vida = lejos.vida
+    # con el enemigo encima pelea con el corvo: más daño y su propia cadencia
+    cerca = _unidad(m, 1, "infante", 30, 31)
+    m.comando(1, {"c": "mantener", "u": [cerca.id]})
+    m.comando(0, {"c": "atacar", "u": [roto.id], "t": cerca.id})
+    antes = cerca.vida
+    armas = _armas_de(m, roto, 2)
+    assert "sable" in armas and "fusil" not in armas
+    assert antes - cerca.vida >= 14 * armas.count("sable") - 1
+    assert combate.enfriamiento_blanca(roto, m.tick) == st.blanca.enfriamiento
+    del vida
+
+
+def test_al_corvo_rompe_filas_y_carga_cuerpo_a_cuerpo():
+    from salitre.sim import combate
+    m = U.mundo()
+    roto = _unidad(m, 0, "roto", 30, 30)
+    roto.formacion = m.cat.formaciones["linea"]
+    enemigo = _unidad(m, 1, "infante", 34, 30)
+    m.comando(1, {"c": "mantener", "u": [enemigo.id]})
+    U.avanzar(m, S)
+    assert not combate.al_corvo(roto, m.tick)
+    m.comando(0, {"c": "habilidad", "u": [roto.id], "h": "al_corvo"})
+    U.avanzar(m, 1)
+    h = m.cat.habilidades["al_corvo"]
+    assert roto.formacion is None and combate.al_corvo(roto, m.tick)
+    assert roto.mod("velocidad_pct", m.tick) == 40 and roto.mod("danio_pct", m.tick) == 25
+    assert roto.cd["al_corvo"] > m.tick + h.enfriamiento - S
+    # deja el fusil, cruza las cuatro casillas y golpea con el corvo (+25 %: 18 por golpe)
+    armas = _armas_de(m, roto, 4)
+    assert "sable" in armas
+    assert armas[armas.index("sable"):].count("fusil") == 0
+    assert not enemigo.vivo or combate.dist_borde(roto, enemigo) <= roto.st.blanca.alcance
+    # pasados los 10 s vuelve a tirar desde su alcance
+    U.avanzar(m, 7 * S)
+    assert not combate.al_corvo(roto, m.tick)
+
+
+def test_toda_la_tropa_seleccionada_lanza_al_corvo_a_la_vez():
+    m = U.mundo()
+    rotos = [_unidad(m, 0, "roto", 30, 30 + k) for k in range(3)]
+    m.comando(0, {"c": "habilidad", "u": [r.id for r in rotos], "h": "al_corvo"})
+    U.avanzar(m, 1)
+    assert all(r.mod("cuerpo_a_cuerpo", m.tick) for r in rotos)
+    assert sorted(ev[1] for _d, ev in m.eventos if ev[0] == "hab") == [r.id for r in rotos]
+    # de nuevo antes de tiempo: no está lista
+    m.comando(0, {"c": "habilidad", "u": [rotos[0].id], "h": "al_corvo"})
+    U.avanzar(m, 1)
+    assert any(d == 0 and ev[0] == "err" for d, ev in m.eventos)
+
+
+def test_mantener_posicion_con_al_corvo_no_abandona_el_lugar():
+    m = U.mundo()
+    roto = _unidad(m, 0, "roto", 30, 30)
+    enemigo = _unidad(m, 1, "infante", 34, 30)
+    m.comando(1, {"c": "mantener", "u": [enemigo.id]})
+    m.comando(0, {"c": "mantener", "u": [roto.id]})
+    m.comando(0, {"c": "habilidad", "u": [roto.id], "h": "al_corvo"})
+    x0 = roto.x
+    armas = _armas_de(m, roto, 3)
+    assert armas and set(armas) == {"fusil"}       # se queda y tira
+    assert abs(roto.x - x0) < TILE // 4
+
+
+def test_el_roto_curtido_gasta_la_mitad_del_agua_al_sol():
+    m = U.mundo(_de_terreno(","))
+    s = m.cat.sed
+    roto = _unidad(m, 0, "roto", 10, 20)
+    inf = _unidad(m, 0, "infante", 10, 24)
+    assert roto.tipo.sed is not s and roto.tipo.sed.consumo == s.consumo // 2
+    assert roto.tipo.sed.cantimplora == s.cantimplora and inf.tipo.sed is s
+    for u, y in ((roto, 20), (inf, 24)):
+        m.comando(0, {"c": "mover", "u": [u.id], "x": 60 * 32, "y": y * 32 + 16})
+    U.avanzar(m, 10 * S)
+    gasto_roto = s.cantimplora - roto.agua
+    gasto_inf = s.cantimplora - inf.agua
+    assert gasto_inf > 0
+    assert abs(2 * gasto_roto - gasto_inf) <= 2 * s.consumo     # la mitad (un tick de diferencia)
+
+
+def test_ia_chilena_forma_rotos_y_los_lanza_al_corvo():
+    m, ia = _base_de_la_ia(infantes=9)
+    m.crear_edificio(0, "barracon_instruccion", 36, 18, construido=True)
+    m.crear_edificio(0, "hospital_campana", 40, 18, construido=True)
+    j = m.jugadores[0]
+    for k in range(2):
+        _unidad(m, 0, "cantinera", 14 + k, 30)
+        _unidad(m, 0, "ingeniero", 16 + k, 30)
+    for k in range(2):
+        _unidad(m, 0, "zapador", 18 + k, 30)
+    j.dinero, j.agua = 2000, 500
+    ia.reserva = (0, 0)
+    ia._censo()
+    assert ia._tropa_de_barracas(9) == "roto"          # uno por cada cinco infantes
+    _unidad(m, 0, "roto", 20, 30)
+    ia._censo()
+    assert ia._tropa_de_barracas(9) == "roto"
+    _unidad(m, 0, "roto", 21, 30)
+    ia._censo()
+    assert ia._tropa_de_barracas(9) == "infante"
+    # con tropa enemiga a tiro de carrera, los dos rotos cargan juntos al corvo
+    rotos = U.de(m, 0, "roto")
+    roto = rotos[0]
+    for k in range(2):
+        _unidad(m, 1, "infante", roto.x // TILE + 3, roto.y // TILE + k)
+    # un roto solo no carga: correría solo bajo el fuego
+    solo = _unidad(m, 0, "roto", 60, 50)
+    _unidad(m, 1, "infante", 63, 50)
+    # ni dos rotos con caballería enemiga cerca, que los arrollaría
+    otros = [_unidad(m, 0, "roto", 40 + k, 60) for k in range(2)]
+    _unidad(m, 1, "infante", 43, 61)
+    _unidad(m, 1, "granadero", 44, 60)
+    U.avanzar(m, 5)
+    ia._censo()
+    ia._habilidades()
+    m.paso()
+    assert all(r.mod("cuerpo_a_cuerpo", m.tick) for r in rotos)
+    assert not solo.mod("cuerpo_a_cuerpo", m.tick)
+    assert not any(r.mod("cuerpo_a_cuerpo", m.tick) for r in otros)

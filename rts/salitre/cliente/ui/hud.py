@@ -331,7 +331,11 @@ class HUD:
         if arma is not None:
             danio = st.danio if st else arma.danio
             alc = (st.alcance if st else arma.alcance) / 512
-            lineas.append(f"Daño {danio} ({cat.nombres_ataque.get(arma.tipo, arma.tipo)})  ·  Alcance {alc:.1f}")
+            linea = f"Daño {danio} ({cat.nombres_ataque.get(arma.tipo, arma.tipo)})  ·  Alcance {alc:.1f}"
+            if getattr(tipo, "blanca", None) is not None:
+                # el corvo del roto: su daño cuerpo a cuerpo
+                linea += f"  ·  Corvo {st.blanca.danio if st else tipo.blanca.danio}"
+            lineas.append(linea)
         arm = st.armadura if st else tipo.armadura
         lineas.append(f"Armadura {arm} ({cat.nombres_armadura.get(tipo.clase, tipo.clase)})")
         if not tipo.es_edificio:

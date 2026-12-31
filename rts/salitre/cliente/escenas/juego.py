@@ -37,7 +37,7 @@ MARGEN_BORDE = 6
 
 def grupo_voz(tipo):
     """Qué voces le tocan a una unidad al seleccionarla o al darle una orden."""
-    if tipo.id in ("trabajador", "cantinera", "espia"):
+    if tipo.id in ("trabajador", "cantinera", "espia", "roto"):
         return tipo.id
     if getattr(tipo, "monta", None):
         return "ambulancia"
@@ -52,11 +52,12 @@ def grupo_voz(tipo):
 
 class _Origen:
     """Punto de donde sale un disparo cuando el tirador no está a la vista (guarnecido)."""
-    __slots__ = ("x", "y", "ultimo_disparo")
+    __slots__ = ("x", "y", "ultimo_disparo", "ultima_arma")
 
     def __init__(self, x, y):
         self.x, self.y = x, y
         self.ultimo_disparo = 0.0
+        self.ultima_arma = ""
 
 
 class Juego(Escena):
@@ -201,6 +202,7 @@ class Juego(Escena):
                     a = _Origen(x, y)
             if a is not None and o is not None:
                 a.ultimo_disparo = time.monotonic()
+                a.ultima_arma = tipo
                 if tipo != "sable":
                     efx.disparo(a.x, a.y, o.x - a.x, o.y - a.y, tipo)
                     if not ev[5]:
@@ -413,7 +415,9 @@ class Juego(Escena):
                             efx.polvo_obra(c.x, c.y)
                     if est.aliado(c.dueno):
                         self.hud.mensaje(h.nombre, P.BRONCE_CLARO, 3)
-                    snd.toque("lista")
+                    # la habilidad con voz propia la dice la tropa («¡Al corvo, muchachos!»)
+                    if not (est.propio(c) and snd.voz(["hab_" + h.id], 1)):
+                        snd.toque("lista")
         elif k == "sabotaje":
             o = est.ents.get(ev[2])
             if o is not None:

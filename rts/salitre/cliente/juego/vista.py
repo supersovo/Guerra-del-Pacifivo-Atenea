@@ -555,7 +555,8 @@ class Vista:
             if tipo.capa == 0 and int(ahora * 10 + e.id) % 9 == 0:
                 self.efx.polvo_marcha(e.x, e.y)
         if ahora - e.ultimo_disparo < 0.25 or e.fl & I.F_DISPARO:
-            frame = 3
+            # el roto que golpea con el corvo levanta el brazo (cuadro 5); con el fusil, apunta
+            frame = 5 if e.ultima_arma == "sable" and getattr(tipo, "blanca", None) is not None else 3
         elif e.fl & I.F_TRABAJA:
             frame = 4 if int(ahora * 3 + e.id) % 2 else 0
         # en los camilleros la variante «emplazada» es la camilla con un herido

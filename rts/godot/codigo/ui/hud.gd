@@ -316,6 +316,11 @@ func _parte(est, seleccion: Array) -> void:
 			if arma != null:
 				lineas.append("[b]Arma[/b] %s, daño %d, alcance %.1f" % [cat.datos["nombres_ataque"].get(arma["tipo"], arma["tipo"]),
 						int(arma["danio"]), float(arma["alcance"])])
+			var blanca: Variant = e.tipo.get("arma_blanca")
+			if blanca != null:
+				# el corvo del roto
+				lineas.append("[b]Cuerpo a cuerpo[/b] %s, daño %d" % [cat.datos["nombres_ataque"].get(blanca["tipo"], blanca["tipo"]),
+						int(blanca["danio"])])
 			if ex.has("v"):
 				# hoja de servicio: grado, nombre y cuerpo; para los propios, lo que falta para el próximo grado
 				var g := int(ex["v"])

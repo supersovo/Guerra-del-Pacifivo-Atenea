@@ -7,7 +7,7 @@ NOMBRES_CAMPO = {
     "ignora_altura": ("sin penalización por altura", None), "camuflaje": ("camuflaje", None),
     "vida_pct": ("vida", "%"), "carga_pct": ("daño de la carga", "%"), "curacion_pct": ("curación", "%"),
     "vision": ("visión", ""), "vida": ("vida", ""), "danio": ("daño", ""), "salpicadura": ("área de daño", ""),
-    "energia_max": ("energía máxima", ""),
+    "energia_max": ("energía máxima", ""), "cuerpo_a_cuerpo": ("carga al arma blanca", None),
 }
 NOMBRES_CLASE = {"infanteria": "infantería", "caballeria": "caballería", "artilleria": "artillería",
                  "apoyo": "apoyo", "naval": "marina", "trabajador": "trabajadores", "heroe": "héroes",
@@ -115,8 +115,14 @@ def filas_unidad(cat, tp):
                   ("Cadencia", f"{a.enfriamiento / TICKS:.1f} s")]
         if a.cep:
             filas.append(("Dispersión", f"CEP {_casillas(a.cep):.2f} por casilla de tiro"))
+    if tp.blanca is not None:
+        b = tp.blanca
+        filas.append(("Cuerpo a cuerpo", f"{b.danio} ({cat.nombres_ataque.get(b.tipo, b.tipo)}), "
+                                         f"cada {b.enfriamiento / TICKS:.1f} s"))
     if tp.sed is not None:
         filas.append(("Cantimplora", f"{tp.sed.cantimplora // AFP} de agua"))
+        if tp.consumo_agua_pct != 100:
+            filas.append(("Curtido", f"bebe el {tp.consumo_agua_pct} % del agua que gasta la tropa al sol"))
     if tp.estanque_cap:
         filas.append(("Pipa", f"{tp.estanque_cap // AFP} de agua, radio {_casillas(tp.estanque_radio):g}"))
     if tp.forma_filas:

@@ -928,5 +928,31 @@
     "habilidades": ["rescate_naufragos"],
     "atajo": "P",
     "sprite": {"forma": "canonera", "insignia": "heroe"}
+  },
+
+  "roto": {
+    "nombre": "Roto chileno",
+    "faccion": "chile",
+    "descripcion": "Soldado del pueblo: tira con su Comblain a media distancia y, cuerpo a cuerpo, pelea con el corvo, de mucho más daño. Curtido en el desierto, gasta la mitad del agua. Con «¡Al corvo!» rompe filas y carga.",
+    "historia": "«Roto» llamaban en Chile al hombre del pueblo: peón, gañán o minero. Fue la masa de los batallones cívicos movilizados en 1879; el Atacama, formado con mineros de esa provincia, se distinguió en Dolores (San Francisco). El corvo, el cuchillo curvo del campo y de las minas, se hizo célebre en esta guerra como arma del soldado chileno. En 1888 se levantó en la plaza Yungay de Santiago el monumento al Roto Chileno, de Virginio Arias.",
+    "clase": "infanteria",
+    "categoria": "infanteria",
+    "costo": {"dinero": 60, "agua": 0},
+    "poblacion": 1,
+    "tiempo": 16,
+    "vida": 55,
+    "armadura": 0,
+    "velocidad": 1.8,
+    "vision": 8,
+    "radio": 0.3,
+    "capa": "tierra",
+    "arma": {"tipo": "fusil", "danio": 5, "alcance": 4.5, "enfriamiento": 1.0, "objetivos": "ambos"},
+    "arma_blanca": {"tipo": "sable", "danio": 14, "alcance": 0.5, "enfriamiento": 0.9, "objetivos": "tierra"},
+    "pasivas": {"curtido": {"consumo_pct": 50}},
+    "produce_en": "barracas",
+    "requisitos": ["barracon_instruccion"],
+    "habilidades": ["al_corvo"],
+    "atajo": "R",
+    "sprite": {"forma": "roto"}
   }
 }

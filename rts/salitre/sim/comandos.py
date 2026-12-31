@@ -568,6 +568,12 @@ def c_habilidad(m, p, cmd):
     if not aptos:
         m.ev_jugador(p, "err", habilidades.error_lanzar(m, lanzadores[0], h))
         return
+    if h.tipo == "potenciar_propio":
+        # cada uno se potencia a sí mismo: lanzan todos los seleccionados que puedan (¡Al corvo!
+        # de toda la tropa a la vez), en el orden de la selección
+        for c in aptos:
+            habilidades.lanzar(m, c, h, c.x, c.y, None)
+        return
     c = min(aptos, key=lambda e: ((e.x - x) ** 2 + (e.y - y) ** 2, e.id))
     if c.es_edificio:
         habilidades.lanzar(m, c, h, x, y, obj)

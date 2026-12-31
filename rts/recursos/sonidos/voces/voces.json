@@ -60,6 +60,14 @@
   "texto": "¡Al ataque!",
   "voz": "em_alex"
  },
+ "atacar_roto_1.ogg": {
+  "texto": "¡A ellos, muchachos!",
+  "voz": "em_alex"
+ },
+ "atacar_roto_2.ogg": {
+  "texto": "¡Viva Chile!",
+  "voz": "em_alex"
+ },
  "atacar_trabajador_1.ogg": {
   "texto": "¡A defenderse!",
   "voz": "em_alex"
@@ -106,6 +114,10 @@
  },
  "formacion_ninguna_1.ogg": {
   "texto": "¡Rompan filas!",
+  "voz": "em_alex"
+ },
+ "hab_al_corvo_1.ogg": {
+  "texto": "¡Al corvo, muchachos!",
   "voz": "em_alex"
  },
  "herido_veterano_1.ogg": {
@@ -232,6 +244,10 @@
   "texto": "General Roca, presente. ¡Adelante!",
   "voz": "em_santa"
  },
+ "lista_roto_1.ogg": {
+  "texto": "¡Roto chileno, listo para la pelea!",
+  "voz": "em_alex"
+ },
  "lista_saenz_pena_1.ogg": {
   "texto": "Sáenz Peña, presente. ¡Por la causa aliada!",
   "voz": "em_santa"
@@ -352,6 +368,14 @@
   "texto": "Rumbo fijado.",
   "voz": "em_alex"
  },
+ "mover_roto_1.ogg": {
+  "texto": "¡Altiro, mi comandante!",
+  "voz": "em_alex"
+ },
+ "mover_roto_2.ogg": {
+  "texto": "¡Vamos, no más!",
+  "voz": "em_alex"
+ },
  "mover_trabajador_1.ogg": {
   "texto": "Voy enseguida.",
   "voz": "em_alex"
@@ -458,6 +482,14 @@
  },
  "seleccion_naval_2.ogg": {
   "texto": "¡Buque listo!",
+  "voz": "em_alex"
+ },
+ "seleccion_roto_1.ogg": {
+  "texto": "¡Mande, mi comandante!",
+  "voz": "em_alex"
+ },
+ "seleccion_roto_2.ogg": {
+  "texto": "¿Qué hay que hacer, mi comandante?",
   "voz": "em_alex"
  },
  "seleccion_trabajador_1.ogg": {

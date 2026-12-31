@@ -443,6 +443,7 @@ func _evento(ev: Array) -> void:
 			if a != null:
 				desde = tropas.punto(a)
 				a.ultimo_disparo = est.reloj()
+				a.ultima_arma = tipo
 			elif ev.size() > 7 and o != null:
 				# dispara un soldado guarnecido: el fogonazo sale de su puesto
 				var b = est.ents.get(int(ev[6]))
@@ -661,7 +662,9 @@ func _evento(ev: Array) -> void:
 							efx.polvo(tropas.punto(c))
 					if est.aliado(c.dueno):
 						hud.mensaje(hab["nombre"], Tema.BRONCE_CLARO, 3.0)
-					Sonido.toque("lista")
+					# la habilidad con voz propia la dice la tropa («¡Al corvo, muchachos!»)
+					if not (est.propio(c) and Sonido.voz(["hab_" + str(ev[3])], 1)):
+						Sonido.toque("lista")
 		"sabotaje":
 			var o = est.ents.get(int(ev[2]))
 			if o != null:
@@ -1099,7 +1102,7 @@ func seleccionar(ids: Array, agregar := false) -> void:
 ## Qué voces le tocan a una unidad al seleccionarla o al darle una orden.
 static func grupo_voz(tipo: Dictionary) -> String:
 	var tid: String = tipo["id"]
-	if tid in ["trabajador", "cantinera", "espia"]:
+	if tid in ["trabajador", "cantinera", "espia", "roto"]:
 		return tid
 	if tipo.get("monta"):
 		return "ambulancia"

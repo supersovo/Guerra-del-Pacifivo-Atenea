@@ -2,7 +2,7 @@
  "_aviso": "Generado por herramientas/exportar_godot.py a partir de datos/: no lo edite a mano.",
  "version": "0.14.3",
  "protocolo": 3,
- "huella": "67ea64ef68961246",
+ "huella": "6936ee4d6910e1da",
  "tile_px": 32,
  "sub": 16,
  "ticks": 16,
@@ -247,6 +247,7 @@
     "enfriamiento": 1.375,
     "objetivos": "tierra"
    },
+   "arma_blanca": null,
    "forma": "trabajador",
    "insignia": null,
    "trabajador": true,
@@ -300,6 +301,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "infante",
    "insignia": null,
    "trabajador": false,
@@ -341,6 +343,7 @@
    "vision": 8.0,
    "velocidad": 1.594,
    "arma": null,
+   "arma_blanca": null,
    "forma": "cantinera",
    "insignia": null,
    "trabajador": false,
@@ -384,6 +387,7 @@
    "vision": 7.0,
    "velocidad": 2.0,
    "arma": null,
+   "arma_blanca": null,
    "forma": "camilleros",
    "insignia": null,
    "trabajador": false,
@@ -427,6 +431,7 @@
    "vision": 7.0,
    "velocidad": 1.594,
    "arma": null,
+   "arma_blanca": null,
    "forma": "ambulancia",
    "insignia": null,
    "trabajador": false,
@@ -474,6 +479,7 @@
    "vision": 6.0,
    "velocidad": 1.594,
    "arma": null,
+   "arma_blanca": null,
    "forma": "carreta_agua",
    "insignia": null,
    "trabajador": false,
@@ -527,6 +533,7 @@
     "enfriamiento": 2.188,
     "objetivos": "tierra"
    },
+   "arma_blanca": null,
    "forma": "ingeniero",
    "insignia": null,
    "trabajador": false,
@@ -580,6 +587,7 @@
     "enfriamiento": 1.125,
     "objetivos": "tierra"
    },
+   "arma_blanca": null,
    "forma": "jinete_sable",
    "insignia": null,
    "trabajador": false,
@@ -631,6 +639,7 @@
     "enfriamiento": 0.812,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "jinete_carabina",
    "insignia": null,
    "trabajador": false,
@@ -682,6 +691,7 @@
     "enfriamiento": 2.5,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "canon_montana",
    "insignia": null,
    "trabajador": false,
@@ -733,6 +743,7 @@
     "enfriamiento": 3.5,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "canon_campana",
    "insignia": null,
    "trabajador": false,
@@ -786,6 +797,7 @@
     "enfriamiento": 0.125,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "gatling",
    "insignia": null,
    "trabajador": false,
@@ -827,6 +839,7 @@
    "vision": 11.0,
    "velocidad": 2.0,
    "arma": null,
+   "arma_blanca": null,
    "forma": "espia",
    "insignia": null,
    "trabajador": false,
@@ -870,6 +883,7 @@
    "vision": 8.0,
    "velocidad": 2.594,
    "arma": null,
+   "arma_blanca": null,
    "forma": "transporte",
    "insignia": null,
    "trabajador": false,
@@ -923,6 +937,7 @@
     "enfriamiento": 2.5,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "canonera",
    "insignia": null,
    "trabajador": false,
@@ -976,6 +991,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "zapador",
    "insignia": null,
    "trabajador": false,
@@ -1035,6 +1051,7 @@
     "enfriamiento": 1.188,
     "objetivos": "tierra"
    },
+   "arma_blanca": null,
    "forma": "torpedista",
    "insignia": null,
    "trabajador": false,
@@ -1090,6 +1107,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "montonero",
    "insignia": null,
    "trabajador": false,
@@ -1143,6 +1161,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "colorado",
    "insignia": null,
    "trabajador": false,
@@ -1196,6 +1215,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "baqueano",
    "insignia": null,
    "trabajador": false,
@@ -1247,6 +1267,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "heroe_montado",
    "insignia": "general",
    "trabajador": false,
@@ -1300,6 +1321,7 @@
     "enfriamiento": 0.875,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "heroe_a_pie",
    "insignia": "comandante",
    "trabajador": false,
@@ -1353,6 +1375,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "heroe_montado",
    "insignia": "artillero",
    "trabajador": false,
@@ -1406,6 +1429,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "heroina",
    "insignia": "cantinera",
    "trabajador": false,
@@ -1459,6 +1483,7 @@
     "enfriamiento": 2.5,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "corbeta",
    "insignia": null,
    "trabajador": false,
@@ -1514,6 +1539,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "heroe_a_pie",
    "insignia": "coronel",
    "trabajador": false,
@@ -1567,6 +1593,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "heroe_montado",
    "insignia": "general",
    "trabajador": false,
@@ -1620,6 +1647,7 @@
     "enfriamiento": 0.875,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "heroe_a_pie",
    "insignia": "coronel",
    "trabajador": false,
@@ -1673,6 +1701,7 @@
     "enfriamiento": 3.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "monitor",
    "insignia": null,
    "trabajador": false,
@@ -1728,6 +1757,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "heroe_montado",
    "insignia": "general",
    "trabajador": false,
@@ -1781,6 +1811,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "heroe_a_pie",
    "insignia": "civil",
    "trabajador": false,
@@ -1834,6 +1865,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "heroe_a_pie",
    "insignia": "coronel",
    "trabajador": false,
@@ -1877,6 +1909,7 @@
    "vision": 9.0,
    "velocidad": 1.906,
    "arma": null,
+   "arma_blanca": null,
    "forma": "heroina",
    "insignia": "enfermera",
    "trabajador": false,
@@ -1930,6 +1963,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "heroe_montado",
    "insignia": "general",
    "trabajador": false,
@@ -1983,6 +2017,7 @@
     "enfriamiento": 1.0,
     "objetivos": "tierra"
    },
+   "arma_blanca": null,
    "forma": "heroe_montado",
    "insignia": "coronel",
    "trabajador": false,
@@ -2036,6 +2071,7 @@
     "enfriamiento": 1.0,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "heroe_a_pie",
    "insignia": "comandante",
    "trabajador": false,
@@ -2089,6 +2125,7 @@
     "enfriamiento": 2.5,
     "objetivos": "ambos"
    },
+   "arma_blanca": null,
    "forma": "canonera",
    "insignia": "heroe",
    "trabajador": false,
@@ -2120,6 +2157,72 @@
    "descripcion": "Marino de la Patagonia. Aura: regeneración de los buques. Habilidad: Rescate de náufragos (cura en área).",
    "valor": 550,
    "veterania": false
+  },
+  {
+   "id": "roto",
+   "nombre": "Roto chileno",
+   "edificio": false,
+   "clase": "infanteria",
+   "categoria": "infanteria",
+   "capa": 0,
+   "radio": 0.3008,
+   "vida": 55,
+   "armadura": 0,
+   "vision": 8.0,
+   "velocidad": 1.812,
+   "arma": {
+    "tipo": "fusil",
+    "danio": 5,
+    "alcance": 4.5,
+    "alcance_min": 0.0,
+    "proyectil": false,
+    "salpicadura": 0.0,
+    "cep": 0.0,
+    "enfriamiento": 1.0,
+    "objetivos": "ambos"
+   },
+   "arma_blanca": {
+    "tipo": "sable",
+    "danio": 14,
+    "alcance": 0.5,
+    "alcance_min": 0.0,
+    "proyectil": false,
+    "salpicadura": 0.0,
+    "cep": 0.0,
+    "enfriamiento": 0.875,
+    "objetivos": "tierra"
+   },
+   "forma": "roto",
+   "insignia": null,
+   "trabajador": false,
+   "autonomo": false,
+   "heroe": false,
+   "faccion": "chile",
+   "biologica": true,
+   "forma_filas": true,
+   "estanque": 0,
+   "estanque_radio": 0.0,
+   "sed": true,
+   "observador": 0.0,
+   "monta": null,
+   "habilidades": [
+    "al_corvo"
+   ],
+   "atajo": "R",
+   "poblacion": 1,
+   "costo": [
+    60,
+    0
+   ],
+   "produce_en": "barracas",
+   "requisitos": [
+    "barracon_instruccion"
+   ],
+   "construye": [],
+   "tiempo": 16.0,
+   "descripcion": "Soldado del pueblo: tira con su Comblain a media distancia y, cuerpo a cuerpo, pelea con el corvo, de mucho más daño. Curtido en el desierto, gasta la mitad del agua. Con «¡Al corvo!» rompe filas y carga.",
+   "valor": 60,
+   "veterania": true
   },
   {
    "id": "cuartel_general",
@@ -2247,7 +2350,8 @@
     "zapador",
     "torpedista",
     "montonero",
-    "colorado"
+    "colorado",
+    "roto"
    ],
    "investiga": [],
    "deposito": false,
@@ -2938,6 +3042,7 @@
     "transporte",
     "canonera",
     "zapador",
+    "roto",
     "baquedano",
     "san_martin",
     "velasquez",
@@ -3078,6 +3183,13 @@
      "costo": [
       100,
       25
+     ],
+     "vision": 8.0
+    },
+    "roto": {
+     "costo": [
+      60,
+      0
      ],
      "vision": 8.0
     },
@@ -4804,6 +4916,17 @@
    "alcance": 0.0,
    "edificio": null,
    "descripcion": "Cura 150 de vida a buques y tropas cercanos."
+  },
+  "al_corvo": {
+   "nombre": "¡Al corvo!",
+   "atajo": "Q",
+   "tipo": "potenciar_propio",
+   "objetivo": "ninguno",
+   "energia": 0,
+   "enfriamiento": 45.0,
+   "alcance": 0.0,
+   "edificio": null,
+   "descripcion": "Rompe filas, deja el fusil y carga con el corvo: durante 10 s busca el cuerpo a cuerpo, con +40 % de velocidad y +25 % de daño."
   }
  },
  "mejoras": [
@@ -5366,7 +5489,7 @@
   ],
   "facciones": {
    "chile": {
-    "descripcion": "La artillería más moderna y el dominio del mar. Zapadores que detectan minas y demuelen fortificaciones.",
+    "descripcion": "La artillería más moderna y el dominio del mar. Zapadores que detectan minas y demuelen fortificaciones, y rotos que cargan al corvo.",
     "historia": "Chile movilizó un ejército de línea reforzado por batallones cívicos (Atacama, Coquimbo, Chacabuco, Esmeralda...) armado con fusiles Comblain y Gras y artillería Krupp. Tras Angamos (1879) dominó el mar y llevó la guerra por desembarcos: Pisagua, Pacocha, Pisco y Curayaco.",
     "bonificaciones": [
      [
@@ -7617,6 +7740,83 @@
      ]
     ],
     "historia": "Luis Piedrabuena (1833-1883) afirmó la soberanía argentina en la Patagonia oriental y rescató a decenas de náufragos; en 1879 ingresó a la Armada como capitán de fragata."
+   },
+   "roto": {
+    "sub": "Infantería · solo Chile",
+    "filas": [
+     [
+      "Costo",
+      "$ 60"
+     ],
+     [
+      "Población",
+      "1"
+     ],
+     [
+      "Tiempo",
+      "16 s"
+     ],
+     [
+      "Vida",
+      "55"
+     ],
+     [
+      "Armadura",
+      "0 (Infantería)"
+     ],
+     [
+      "Velocidad",
+      "1.8 casillas/s"
+     ],
+     [
+      "Visión",
+      "8"
+     ],
+     [
+      "Daño",
+      "5 (Fusil)"
+     ],
+     [
+      "Alcance",
+      "4.5"
+     ],
+     [
+      "Cadencia",
+      "1.0 s"
+     ],
+     [
+      "Cuerpo a cuerpo",
+      "14 (Arma blanca), cada 0.9 s"
+     ],
+     [
+      "Cantimplora",
+      "100 de agua"
+     ],
+     [
+      "Curtido",
+      "bebe el 50 % del agua que gasta la tropa al sol"
+     ],
+     [
+      "Formaciones",
+      "Línea, Guerrilla, Cuadro"
+     ],
+     [
+      "Se forma en",
+      "Barracas"
+     ],
+     [
+      "Requiere",
+      "Barracón de Instrucción"
+     ]
+    ],
+    "aura": null,
+    "habilidades": [
+     [
+      "¡Al corvo! (Q)",
+      "Rompe filas, deja el fusil y carga con el corvo: durante 10 s busca el cuerpo a cuerpo, con +40 % de velocidad y +25 % de daño."
+     ]
+    ],
+    "historia": "«Roto» llamaban en Chile al hombre del pueblo: peón, gañán o minero. Fue la masa de los batallones cívicos movilizados en 1879; el Atacama, formado con mineros de esa provincia, se distinguió en Dolores (San Francisco). El corvo, el cuchillo curvo del campo y de las minas, se hizo célebre en esta guerra como arma del soldado chileno. En 1888 se levantó en la plaza Yungay de Santiago el monumento al Roto Chileno, de Virginio Arias."
    }
   },
   "edificios": {

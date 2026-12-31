@@ -72,7 +72,13 @@ INVESTIGACIONES = [
     "dinamita_alto_poder", "academia_guerra", "blindaje_caballeria_2", "botiquines",
 ]
 
-ESPECIAL_BARRACAS = ("zapador", "torpedista", "montonero", "colorado")
+# infantería propia de cada nación que forman las barracas: (uno por cada tantos infantes, tope).
+# El roto, como tirador, rinde menos que el infante (su fuerza es la carga): con uno cada tres
+# infantes, hasta 12, la IA chilena ganaba bastante menos que sin él.
+ESPECIAL_BARRACAS = {
+    "zapador": (5, 6), "torpedista": (5, 6), "montonero": (5, 12), "colorado": (5, 12),
+    "roto": (5, 6),
+}
 
 
 def plan_de_obras(dif):
@@ -752,10 +758,9 @@ class IA:
         if "ingeniero" in fac.unidades and j.tiene("barracon_instruccion") \
                 and self._contar("ingeniero") * 9 < inf:
             return "ingeniero"
-        for esp in ESPECIAL_BARRACAS:
+        for esp, (cada, tope) in ESPECIAL_BARRACAS.items():
             if esp in fac.unidades and j.tiene("barracon_instruccion"):
-                cuota = 4 if esp in ("colorado", "montonero") else 2
-                if self._contar(esp) * 5 < inf and self._contar(esp) < cuota * 3:
+                if self._contar(esp) * cada < inf and self._contar(esp) < tope:
                     return esp
         return "infante"
 
@@ -1109,7 +1114,10 @@ class IA:
                 h = cat.habilidades[hid]
                 if u.cd.get(hid, 0) > t or (h.energia and u.energia < h.energia):
                     continue
-                if h.tipo in ("potenciar_area", "potenciar_propio", "curar_area"):
+                if h.cuerpo_a_cuerpo:
+                    if self._a_la_carga(u):
+                        self.cmd(c="habilidad", u=[u.id], h=hid)
+                elif h.tipo in ("potenciar_area", "potenciar_propio", "curar_area"):
                     enemigos = self._enemigos_cerca(u, 7 * TILE)
                     if h.tipo == "curar_area":
                         heridos = sum(1 for v in m.rejilla.cerca(u.x, u.y, h.radio)
@@ -1148,6 +1156,27 @@ class IA:
                         self.cmd(c="habilidad", u=[b.id], h="reconocimiento", x=blanco.x // 16, y=blanco.y // 16)
                         self.ultimo_reconocimiento = t
                     break
+
+    def _a_la_carga(self, u):
+        """¿Lanza «¡Al corvo!»? Los rotos cargan juntos: uno solo que corre bajo el fuego cae antes
+        de llegar (en campo llano, seis rotos que cargan barren a siete infantes en línea y cinco
+        no). Carga si a 6 casillas hay al menos dos rotos (él incluido) con la habilidad lista y el
+        40 % de su vida, con tropa de a pie o piezas enemigas a 5 casillas o menos. Nunca con
+        caballería enemiga cerca, que arrollaría a los rotos en la carga."""
+        t = self.m.tick
+        if u.vida * 10 < u.st.vida * 4:
+            return False
+        r2 = (6 * TILE) ** 2
+        listos = sum(1 for v in self.unidades
+                     if v.vivo and not v.dentro and v.tipo is u.tipo and v.vida * 10 >= v.st.vida * 4
+                     and all(v.cd.get(h, 0) <= t for h in u.tipo.habilidades)
+                     and (v.x - u.x) ** 2 + (v.y - u.y) ** 2 <= r2)
+        if listos < 2:
+            return False
+        cerca = self._enemigos_cerca(u, 5 * TILE)
+        if any(e.tipo.clase == "caballeria" for e in cerca):
+            return False
+        return any(e.capa == TIERRA and e.tipo.clase in ("infanteria", "artilleria") for e in cerca)
 
     def _enemigos_cerca(self, u, radio):
         m = self.m

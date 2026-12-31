@@ -327,7 +327,12 @@ def atacar(m, u, obj, puede_mover):
         return 0
     if not combate.atacable(m, u.dueno, obj):
         return 0
+    blanca = tipo.blanca
+    if blanca is not None and not combate.arma_puede(blanca, obj, m.cat):
+        blanca = None       # el corvo no alcanza a un buque: sigue con el fusil
     alc = combate.alcance_unidad(u, t)
+    if blanca is not None and puede_mover and combate.al_corvo(u, t):
+        alc = u.st.blanca.alcance       # ¡Al corvo!: no se queda a tirar, va al choque
     d = combate.dist_borde(u, obj)
     if d <= alc:
         if d < u.st.alcance_min:
@@ -342,7 +347,14 @@ def atacar(m, u, obj, puede_mover):
         u.ruta = []
         u.ruta_meta = None
         u.dir = direccion(obj.x - u.x, obj.y - u.y)
-        if u.enfr <= 0:
+        if u.enfr <= 0 and blanca is not None and d <= u.st.blanca.alcance:
+            # cuerpo a cuerpo: el arma blanca, con su daño y su cadencia (sin los de la formación)
+            combate.disparar(m, u, obj, u.x, u.y, u.st.blanca, blanca, u.mod("danio_pct", t),
+                             m.mapa.nivel_en(u.x, u.y), u.mod("ignora_altura", t))
+            u.enfr = combate.enfriamiento_blanca(u, t)
+            u.ataco_t = t
+            u.disparo_t = t
+        elif u.enfr <= 0:
             bonus = 0
             if tipo.carga_bonus and u.mov_ticks >= tipo.carga_ticks:
                 # el cuadro rompe la carga: el choque de la caballería no multiplica su daño

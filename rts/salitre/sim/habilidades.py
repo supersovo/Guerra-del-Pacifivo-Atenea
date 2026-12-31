@@ -63,6 +63,8 @@ def lanzar(m, c, h, x, y, obj):
         _potenciar(m, _en_radio(m, c, h.radio), h)
     elif k == "potenciar_propio":
         _potenciar(m, [c], h)
+        if h.cuerpo_a_cuerpo and c.es_unidad:
+            c.formacion = None      # ¡Al corvo!: rompe filas para cargar
     elif k == "curar_area":
         curados = 0
         for v in _en_radio(m, c, h.radio):

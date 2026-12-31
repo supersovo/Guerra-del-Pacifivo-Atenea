@@ -57,6 +57,7 @@ def _unidad(tu):
         "id": tu.id, "nombre": tu.nombre, "edificio": False, "clase": tu.clase, "categoria": tu.categoria,
         "capa": tu.capa, "radio": _casillas(tu.radio), "vida": tu.vida, "armadura": tu.armadura,
         "vision": tu.vision, "velocidad": round(tu.velocidad * TICKS / TILE, 3), "arma": _arma(tu.arma),
+        "arma_blanca": _arma(tu.blanca),
         "forma": tu.sprite.get("forma", "infante"), "insignia": tu.sprite.get("insignia"),
         "trabajador": tu.trabajador, "autonomo": tu.autonomo, "heroe": tu.heroe, "faccion": tu.faccion,
         "biologica": tu.biologica, "forma_filas": tu.forma_filas, "estanque": tu.estanque_cap // AFP,
