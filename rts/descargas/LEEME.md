@@ -21,7 +21,7 @@ evitarlo, descárguelo con PowerShell (tecla Windows → escriba *PowerShell* �
 Intro) y pegue:
 
 ```powershell
-curl.exe -L -o "$env:USERPROFILE\Downloads\GuerraDelPacifico-0.14.2-Instalador.exe" https://raw.githubusercontent.com/supersovo/Guerra-del-Pacifivo-Atenea/refs/heads/claude/friendly-keller-8ieqfo/rts/descargas/GuerraDelPacifico-0.14.2-Instalador.exe
+curl.exe -L -o "$env:USERPROFILE\Downloads\GuerraDelPacifico-0.14.3-Instalador.exe" https://raw.githubusercontent.com/supersovo/Guerra-del-Pacifivo-Atenea/refs/heads/claude/friendly-keller-8ieqfo/rts/descargas/GuerraDelPacifico-0.14.3-Instalador.exe
 ```
 
 El instalador queda en la carpeta *Descargas*. Si la rama ya se fusionó, cambie
@@ -43,8 +43,8 @@ Sirve para Mac con procesador Intel y macOS 11 o posterior, o con Apple Silicon
 Utilidades → Terminal*, o ⌘ + espacio y escriba *Terminal*) y pegue:
 
 ```sh
-curl -L -o ~/Downloads/GuerraDelPacifico-0.14.2-macOS.dmg https://raw.githubusercontent.com/supersovo/Guerra-del-Pacifivo-Atenea/refs/heads/claude/friendly-keller-8ieqfo/rts/descargas/GuerraDelPacifico-0.14.2-macOS.dmg
-open ~/Downloads/GuerraDelPacifico-0.14.2-macOS.dmg
+curl -L -o ~/Downloads/GuerraDelPacifico-0.14.3-macOS.dmg https://raw.githubusercontent.com/supersovo/Guerra-del-Pacifivo-Atenea/refs/heads/claude/friendly-keller-8ieqfo/rts/descargas/GuerraDelPacifico-0.14.3-macOS.dmg
+open ~/Downloads/GuerraDelPacifico-0.14.3-macOS.dmg
 ```
 
 Se abre la imagen de disco: arrastre *Guerra del Pacífico* sobre *Aplicaciones*
@@ -79,14 +79,34 @@ aplicación y se usa desde la Terminal:
 Para Linux de 64 bits (x86_64). En una terminal:
 
 ```sh
-curl -L -o ~/GuerraDelPacifico-0.14.2-linux.tar.gz https://raw.githubusercontent.com/supersovo/Guerra-del-Pacifivo-Atenea/refs/heads/claude/friendly-keller-8ieqfo/rts/descargas/GuerraDelPacifico-0.14.2-linux.tar.gz
-tar -xzf ~/GuerraDelPacifico-0.14.2-linux.tar.gz -C ~
+curl -L -o ~/GuerraDelPacifico-0.14.3-linux.tar.gz https://raw.githubusercontent.com/supersovo/Guerra-del-Pacifivo-Atenea/refs/heads/claude/friendly-keller-8ieqfo/rts/descargas/GuerraDelPacifico-0.14.3-linux.tar.gz
+tar -xzf ~/GuerraDelPacifico-0.14.3-linux.tar.gz -C ~
 ~/GuerraDelPacifico/GuerraDelPacifico
 ```
 
 `~/GuerraDelPacifico/GuerraDelPacifico` abre el cliente 3D,
 `~/GuerraDelPacifico/GuerraDelPacificoClasico` la versión clásica y
 `~/GuerraDelPacifico/ServidorSalitre --help` explica el servidor dedicado.
+
+## Novedades de la 0.14.3
+
+- **La IA forma su artillería y la lleva al combate.** Levanta el Parque de
+  Artillería a media partida, hacia el minuto 7 a 9 en *Soldado de línea* y
+  *Veterano de la campaña*, y más tarde en *Recluta*. Lleva una pieza en *Recluta*,
+  una sección de dos en *Soldado de línea* y una batería de cuatro en *Veterano*:
+  dos cañones de campaña por cada ametralladora y cada cañón de montaña. En el
+  ataque, las piezas marchan detrás de su infantería, cada una a la distancia que
+  le da su alcance, y se emplazan para batir al enemigo.
+- **La IA ya no pierde el dinero de sus obras.** Antes gastaba en tropa lo que
+  debía pagar cuando su trabajador llegaba al sitio, y la obra no empezaba. Ahora
+  llega a todas sus obras, así que es un rival más completo y las partidas duran
+  más.
+- **La IA retoma las obras a medio levantar** cuando cae el trabajador que las
+  levantaba, en cuanto el enemigo se aleja.
+- **Las barracas de la IA no se paran por falta de agua**: si la tropa que tocaba
+  formar pide un agua que no hay, forma infantes.
+- La 0.14.3 juega en red con la 0.14.2, la 0.14.1, la 0.14.0 y la 0.13.0 (mismos
+  datos y protocolo).
 
 ## Novedades de la 0.14.2
 

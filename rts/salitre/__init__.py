@@ -9,6 +9,6 @@ Paquetes:
     cliente    frontend con pygame: menús, sala de espera y campo de batalla
 """
 
-VERSION = "0.14.2"
+VERSION = "0.14.3"
 NOMBRE_JUEGO = "Guerra del Pacífico: Salitre y Pólvora"
 PROTOCOLO = 3
