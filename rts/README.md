@@ -146,6 +146,9 @@ registros) se guardan en `%APPDATA%\GuerraDelPacifico` en Windows, en
   se vuelve por donde vino.
 - Los trabajadores recolectan y construyen. Cada **pozo** muestra con una barra
   y una cifra el agua que le queda.
+- Si el trabajador de una obra cae, la obra queda **a medio levantar**: otro
+  trabajador la termina (clic derecho sobre ella) sin volver a pagarla. La IA
+  también retoma las suyas, en cuanto el enemigo se aleja de ellas.
 - La **población** limita el ejército: el Cuartel General y cada **Depósito de
   Intendencia** dan 10 (el Fortín argentino, 5), hasta un máximo de **200**.
 - Costo en población: trabajador, infante y cantinera **1**; ingeniero y

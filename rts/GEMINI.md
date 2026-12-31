@@ -24,7 +24,7 @@ Todas las rutas son relativas a `rts/`, salvo que se indique otra cosa.
 | **Tamaño** | Unas 21 400 líneas en `salitre/`: cliente 10 700, simulación 5 600, servidor 2 000, contenido 1 300, IA 1 100, red 580. Además, 3 100 líneas de pruebas y 3 400 de herramientas. |
 | **Cómo se arranca** | `python -m salitre` abre el juego (opciones: `--conectar HOST[:PUERTO]`, `--nombre`, `--version`). `python -m salitre --servidor` arranca el servidor dedicado, con las opciones `--host 0.0.0.0 --puerto 47800 --nombre … --sin-invitados --sin-lan --bd ruta --detallado`; con `--local --padre PID` es el servidor privado del cliente 3D. |
 | **Cliente 3D** | `rts/godot/`: el cliente en **Godot 4.7** (GDScript, unas 13 000 líneas), **el juego principal de los instaladores desde la 0.14.0**; el de pygame viaja con él como *versión clásica* (§10.1, hecho en cuatro fases). Usa el mismo servidor, protocolo y datos; desde las fuentes se abre con `godot --path godot`. |
-| **Pruebas** | `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest -q` corre 99 pruebas en unos 5 minutos (9 de ellas necesitan Godot y se omiten sin `SALITRE_GODOT`). La revisión estática es `python -m pyflakes salitre herramientas instalador docker tests`. |
+| **Pruebas** | `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest -q` corre 101 pruebas en unos 5 minutos (9 de ellas necesitan Godot y se omiten sin `SALITRE_GODOT`). La revisión estática es `python -m pyflakes salitre herramientas instalador docker tests`. |
 | **Integración continua** | `.github/workflows/rts.yml`, en la raíz del repositorio: pruebas en Linux, Windows y macOS; el cliente 3D probado y exportado para los tres sistemas; instalador de Windows (PyInstaller + Inno Setup), `.app` y `.dmg` universal y versión portátil para Linux, cada uno con los dos clientes y el servidor, probados; imagen Docker del servidor. |
 | **Idioma** | Todo en **español**: identificadores, datos, textos, comentarios, documentación y mensajes de commit. Los identificadores van sin tildes ni eñe: `dueno`, `danio`, `tamano`, `campana` (= campaña). |
 
@@ -905,12 +905,13 @@ En los dos casos, el cliente se conecta a él igual que a uno remoto.
 2. `_revisar_pedidos`
 3. `_trabajadores_ociosos`
 4. `_entrenar_trabajadores`
-5. `_suministro`
-6. `_construcciones` (sigue su `plan_de_obras`, sacado de `ORDEN_CONSTRUCCION`)
-7. `_produccion`
-8. `_investigar` (sigue `INVESTIGACIONES`)
-9. `_militar`
-10. `_habilidades`
+5. `_retomar_obras` (las obras a medio levantar que nadie levanta), antes de pedir obras nuevas
+6. `_suministro`
+7. `_construcciones` (sigue su `plan_de_obras`, sacado de `ORDEN_CONSTRUCCION`)
+8. `_produccion`
+9. `_investigar` (sigue `INVESTIGACIONES`)
+10. `_militar`
+11. `_habilidades`
 
 **`_militar`** cuida a los veteranos (`_cuidar_veteranos` → comando `replegar`), ataca por oleadas que crecen con `incremento`, usa la ambulancia (`_ambulancias`), lleva las carretas de agua (`_carretas`) y la artillería (`_artilleria`), elige la formación de su infantería (`_formaciones`) y desembarca por mar (`_operacion_naval`).
 
@@ -920,6 +921,18 @@ En los dos casos, el cliente se conecta a él igual que a uno remoto.
 - El mundo cobra una obra cuando el trabajador **llega** al sitio (`Mundo.iniciar_construccion`), no cuando recibe la orden. La IA cuenta ese costo como gastado mientras el trabajador camina; si no, lo gastaría en tropa y al llegar faltaría.
 - Antes pasaba eso: «Falta dinero» unas 50 veces por bando y partida, cada falla descartaba un buen lugar (`vetados`) y la IA casi nunca pasaba de la central de telégrafos (en 16 duelos IA contra IA, un solo parque de artillería en 32 bandos).
 - `_revisar_pedidos` ya no veta el lugar de una obra que no empezó si al jugador no le alcanza para pagarla: el lugar sirve y se vuelve a intentar.
+
+**Obras abandonadas** (`_retomar_obras`, `ocupados`)
+- Si el trabajador de una obra cae o la deja, la obra queda a medio levantar, sin nadie, y sigue en `self.obras`: cuenta en el cupo de `obras` de `_construcciones`. Antes la IA no la retomaba nunca (no usaba el comando `reparar`) y la obra ocupaba ese cupo para siempre; a Fácil, que hace una por vez, le frenaba todo el plan.
+- Ahora, antes de pedir obras nuevas (`_suministro` y `_construcciones`), `_retomar_obras` manda con `reparar` al trabajador libre más cercano (`_constructor`) a cada obra propia sin terminar que no tiene a nadie: ninguna unidad propia con orden `CONSTRUIR` o `REPARAR` sobre ella. Seguirla no cuesta (se pagó al empezarla) y por eso no entra en `_comprometido`. En el mundo, el trabajador nuevo la toma porque el anterior ya no existe o ya no tiene la obra por orden (`trabajar_obra`, `b.constructor`).
+- Espera mientras haya enemigos armados a la vista a 10 casillas o menos de la obra (no cuentan los ocultos que no detecta): el trabajador caería también.
+- No retoma el hospital de sangre: lo monta su ambulancia, no un trabajador.
+- `pedidos` sigue a una obra pedida solo hasta que empieza: `_revisar_pedidos` borra el pedido cuando el trabajador pasa a la fase 1, y lo que pase después lo cubre `_retomar_obras`. Si el trabajador cae antes de empezar, la obra todavía no existe y no hay nada que retomar: decide `_revisar_pedidos`, como antes.
+- **`ocupados`**: los trabajadores que recibieron una obra en esta vuelta (`_construir`, `_retomar_obras` y el cuartel de `_expandir`). `_constructor` no los toma, porque su orden llega al mundo recién en el próximo tick (§13, trampa 37): una segunda orden la pisaría. Si un `reparar` pisara la orden de una obra pedida, `_revisar_pedidos` encontraría al trabajador sin ella y vetaría un buen lugar. Antes, cuando `_suministro` y `_construcciones` elegían al mismo trabajador en una vuelta, la primera obra se perdía y se volvía a pedir en la siguiente.
+
+**Barracas sin agua** (`_eleccion_barracas`, `_produccion`)
+- `_tropa_de_barracas` elige como antes: la cantinera (una por cada siete infantes), el ingeniero (uno por cada nueve), las tropas especiales del barracón y, si no, el infante. Si la elegida pide un agua que no hay, descontada la de la reserva, `_eleccion_barracas` forma un infante en su lugar. Antes las barracas se quedaban paradas esperando el agua, con el dinero en caja.
+- Lo que no gasta agua (el infante y el montonero, las únicas tropas así de `_produccion`) no espera el agua de la reserva: le basta el dinero que sobra después de ella. Antes, mientras la reserva de la próxima obra o de la pieza esperaba su agua, tampoco se formaba un infante.
 
 **Artillería** (`_pieza_que_falta`, `_pieza_deseada`, `_formar_pieza`, `_artilleria`)
 - **Cuántas:** la primera pieza llega con 8 de población del resto del ejército (`TROPA_PRIMERA_PIEZA`, solo unidades con arma) y cada 10 más (`TROPA_POR_PIEZA`) suman otra, hasta el cupo de `DIFICULTADES["artilleria"]`.
@@ -948,7 +961,49 @@ En los dos casos, el cliente se conecta a él igual que a uno remoto.
 - El 3,5 % menos de salitre es el tiempo de las obras nuevas: en tres de esos duelos, hasta el minuto 10, cada IA pasó unos 290 segundos-trabajador más en obras, unos 110 más en el agua y unos 360 menos en el salitre.
 - Contra Normal, Fácil le ganó 1 de los 30 duelos (antes, ninguno) y terminó el parque en 3.
 - En Islas de Chincha (9 duelos: Fácil contra Fácil y contra Normal en los dos puestos), 10 de las 12 IA de Fácil terminan el parque (minuto 13,2) y forman su pieza; antes, ninguna. La caja máxima baja de 2 690–4 055 $ a 945–1 790 $.
-- Tres de las cuatro cajas más altas con el plan están en Morro de Arica, el mapa donde Fácil junta menos agua (74 de media; antes, 344). En la de 4 150 $ (semilla 2024, Chile), el enemigo destruye el molino hacia el minuto 6 y el trabajador de la maestranza cae poco después: la obra queda a medio levantar. Como Fácil hace una obra por vez, ya no reconstruye el molino. Sin agua, las barracas eligen la cantinera (50 $ y 25 de agua) mientras haya menos de una por cada siete infantes, y se quedan paradas con el dinero en caja. No es la reserva de la pieza: está en cero todo ese tiempo. Ver §14, punto 3.
+- Tres de las cuatro cajas más altas con el plan estaban en Morro de Arica, el mapa donde Fácil junta menos agua (74 de media; antes, 344). En la de 4 150 $ (semilla 2024, Chile), el enemigo destruía el molino hacia el minuto 6 y el trabajador de la maestranza caía poco después: la obra quedaba a medio levantar. Como Fácil hace una obra por vez, ya no reconstruía el molino. Sin agua, las barracas elegían la cantinera (50 $ y 25 de agua) mientras hubiera menos de una por cada siete infantes, y se quedaban paradas con el dinero en caja. No era la reserva de la pieza: estaba en cero todo ese tiempo. Lo corrigen las «Obras abandonadas» y las «Barracas sin agua» de arriba; ver la medición siguiente.
+
+**Medición de las obras abandonadas y de las barracas sin agua** (la IA de `76e9a57` contra la de ahora): los duelos de la medición de Fácil (20 minutos, los mismos cinco mapas y semillas), ahora en las tres dificultades. Fueron 15 duelos de cada dificultad contra sí misma (30 IA) y 30 de la nueva contra la base, en los dos puestos. Cuenta como **obra sola** cada segundo en que una obra propia a medio levantar (no el hospital de sangre) no tiene a nadie con orden `CONSTRUIR` o `REPARAR` sobre ella, y como **barraca sin cola** cada segundo de una barraca terminada con la cola vacía. La caja se lee cada segundo de juego: la media de Fácil con la base da 739 $ y no los 817 $ de arriba, aunque sus demás cifras coinciden con las de esa medición.
+
+| Contra sí misma, antes → ahora | Fácil | Normal | Difícil |
+|---|---|---|---|
+| IA con alguna obra sola | 11 → 9 de 30 | 16 → 15 | 15 → 15 |
+| Segundos de obra sola, en total (la IA con más) | 1 064 → 145 (468 → 32) | 1 658 → 269 (398 → 68) | 881 → 232 (209 → 43) |
+| Segundos de barraca sin cola, media por IA | 169 → 124 | 835 → 731 | 1 677 → 1 457 |
+| Dinero en caja, medio (máximo) | 739 → 602 $ (4 150 → 2 390 $) | 183 → 129 $ (1 930 → 672 $) | 150 → 126 $ (1 815 → 677 $) |
+| Parque de Artillería terminado (minuto) | 20 → 24 de 30 (12,1 → 12,2) | 29 → 29 (7,9 → 8,1) | 30 → 30 (7,2 → 7,2) |
+| Con su pieza (minuto) | 19 → 22 (13,6 → 13,6) | 26 → 27 (9,2 → 9,4) | 29 → 28 (8,7 → 8,5) |
+| Salitre recogido hasta el minuto 10 | 6 260 → 6 320 | 6 726 → 6 713 | 7 113 → 7 068 |
+| Fin medio del duelo (sin vencedor, de 15) | 17,3 → 17,8 (7 → 6) | 16,6 → 16,6 (5 → 1) | 17,9 → 17,1 (7 → 2) |
+
+| La nueva contra la base, 30 duelos | Gana la nueva | Gana la base | Sin vencedor | Enemigos abatidos, nueva / base | Edificios destruidos, nueva / base |
+|---|---|---|---|---|---|
+| Fácil | 13 | 6 | 11 | 3 644 / 3 437 | 307 / 191 |
+| Normal | 14 | 8 | 8 | 2 600 / 2 182 | 451 / 294 |
+| Difícil | 15 | 8 | 7 | 2 495 / 2 067 | 522 / 308 |
+
+| Morro de Arica, semilla 2024, Chile (Fácil contra Fácil) | Antes | Solo la retoma | Ahora |
+|---|---|---|---|
+| Segundos de obra sola | 468 | 12 | 13 |
+| Segundos de barraca sin cola | 451 | 274 | 141 |
+| Dinero en caja, medio (máximo) | 1 746 $ (4 150 $) | 958 $ (2 225 $) | 869 $ (1 715 $) |
+| Parque y primera pieza | no llegan | minutos 14,5 y 15,7 | minutos 13,5 y 14,8 |
+| Fin | Perú gana en el minuto 14,6 | sin vencedor | sin vencedor |
+
+- «Solo la retoma» es la IA de ahora sin las «Barracas sin agua»: la obra se retoma, pero las barracas siguen esperando el agua de la cantinera.
+- Con la IA de ahora, el pico de 1 715 $ en Morro (minuto 12,3) llega con las dos barracas trabajando y la reserva del parque guardada (200 $ y 150 de agua) mientras junta el agua; el parque empieza en cuanto la tiene.
+- En Fácil quedan 3 IA (antes, 5) que pasan de 2 000 $ en caja en algún momento (2 390, 2 100 y 2 060 $). Alrededor de cada pico, todas sus barracas tienen la cola llena: es dinero que entra más rápido de lo que se gasta, no dinero parado.
+- Contra Normal, Fácil sigue ganando 1 de los 30 duelos.
+- **Islas de Chincha** (9 semillas: 1879, 1880, 2024 y de 1881 a 1886). En cada casilla, los edificios destruidos por Chile / por Perú, y entre paréntesis los duelos con vencedor:
+
+| Islas de Chincha | Base contra base | Nueva contra nueva | Nueva de Chile contra la base | Base de Chile contra la nueva |
+|---|---|---|---|---|
+| Fácil | 18 / 9 | 17 / 30 (gana Perú 1) | 2 / 13 | 43 / 7 (gana Chile 1) |
+| Normal | 1 / 0 | 32 / 17 (gana Chile 1) | 3 / 1 | 32 / 5 |
+| Difícil | 28 / 2 (gana Chile 1) | 28 / 2 (gana Chile 1) | 30 / 3 (gana Chile 1) | 30 / 2 (gana Chile 1) |
+
+- En el mapa naval, Difícil no cambia. En Normal, la nueva de Chile queda como la base; la nueva de Perú pierde 29 edificios en una semilla (1885) y uno o ninguno en las otras ocho. En Fácil, la nueva de Perú pierde 21, 15 y 6 edificios en tres semillas (1879, con derrota; 1883 y 1880); la base de Perú pierde 16 en una (1884).
+- El motivo es el desembarco, que la economía corregida deja a la vista. En Normal, semilla 1885, la IA de antes tenía un transporte hasta el minuto 13 y desembarcaba de a pocos, con el grueso del ejército en casa. La de ahora embarca 16 unidades en dos transportes en el minuto 6 (el tercero llega en el 7), y caen al desembarcar. Lo repite con cada umbral nuevo, y Chile desembarca después en una isla casi sin defensa. Con solo la retoma, Perú pierde también 17 edificios en esa semilla. Ver §14, punto 3.
 
 **Carretas de agua** (`_carretas`)
 - Se forman en el depósito si al menos el 10 % de las casillas pisables del mapa es pampa o salar (`calor_mapa`, calculado en `_preparar`) y el ejército tiene seis o más.
@@ -1131,11 +1186,11 @@ python -m pyflakes salitre herramientas instalador docker tests
 python -m pytest -q tests/test_simulacion.py -k camilleros   # una parte
 ```
 
-**Las 99 pruebas, por archivo**
+**Las 101 pruebas, por archivo**
 
 | Archivo | Qué cubre |
 |---|---|
-| `test_simulacion.py` | Economía, obras, combate, curación, auras, habilidades, minas, artillería, altura, transporte, trincheras, guarniciones, veteranía, heridos y camilleros (caminos por tramos, islas, puestos), ambulancia, instrucción, veteranos que llegan con el cuartel, retirada, llegada en tren o carreta, sed y golpe de calor, carreta de agua, guarnición que bebe en el cuartel, formaciones (y el cuadro contra la carga), dispersión de la artillería en enteros y su determinismo, cobertura, la IA (el dinero de las obras encargadas, dos IA sin «Falta dinero», su batería según la tropa, la reserva para la pieza, el parque que no investiga mientras falte una y las piezas detrás del frente; el plan de obras de Fácil, que llega al parque), determinismo y repeticiones. |
+| `test_simulacion.py` | Economía, obras, combate, curación, auras, habilidades, minas, artillería, altura, transporte, trincheras, guarniciones, veteranía, heridos y camilleros (caminos por tramos, islas, puestos), ambulancia, instrucción, veteranos que llegan con el cuartel, retirada, llegada en tren o carreta, sed y golpe de calor, carreta de agua, guarnición que bebe en el cuartel, formaciones (y el cuadro contra la carga), dispersión de la artillería en enteros y su determinismo, cobertura, la IA (el dinero de las obras encargadas, dos IA sin «Falta dinero», su batería según la tropa, la reserva para la pieza, el parque que no investiga mientras falte una y las piezas detrás del frente; el plan de obras de Fácil, que llega al parque; la obra a medio levantar que retoma y el infante que forman las barracas cuando falta el agua), determinismo y repeticiones. |
 | `test_contenido.py` | Catálogo, reglas de población, héroes por nación, mapas oficiales y campaña. |
 | `test_red.py` | Protocolo, huella, cuentas, partida de dos jugadores por TCP con ELO, escaramuza y reconexión, veteranos de la campaña y serie de campaña en red. |
 | `test_cliente.py` | Todas las pantallas, escaramuza, ambulancia en el cliente, formaciones, sed, carreta y viento en el cliente, volumen, casas fuertes, campaña, multijugador completo, clics con la ventana agrandada (eventos nativos de SDL), uniformes, voces, cámara por el borde. |
@@ -1237,6 +1292,7 @@ Un error de sintaxis o de tipos de GDScript aparece recién al cargar el guion (
 34. **Un `.dmg` de más de 100 MB no entra en `rts/descargas/`.** El ejecutable universal de Godot pesa 170 MB (unos 60 comprimido): la imagen va en LZMA (`-format ULMO`, que macOS abre desde la 10.15) y la CI se niega a guardar archivos de más de 95 MB.
 35. **El servidor privado recién lanzado puede aceptar a medias.** En macOS, sobre todo bajo Rosetta (la parte para Intel de la aplicación universal), `StreamPeerTCP` puede dar por hecha la conexión con un servidor que todavía arranca y caer al primer envío. `pantallas/cargando.gd` vuelve a intentar mientras el servidor no haya dado la bienvenida (dentro del límite de intentos); solo después de la bienvenida un corte es un error.
 36. **Una obra se cobra cuando el trabajador llega, no al dar la orden.** Quien encarga obras por código (la IA, un guion) tiene que guardar ese dinero mientras el trabajador camina (`IA._comprometido`): si lo gasta, al llegar sale «Falta dinero» y la obra no empieza. Ninguna prueba lo notaba; ahora lo cuidan `test_ia_guarda_el_dinero_de_la_obra_mientras_el_trabajador_camina` y `test_dos_ia_no_se_quedan_sin_dinero_al_llegar_a_la_obra`.
+37. **Las órdenes de la IA llegan al mundo en el próximo tick.** `IA.cmd` encola el comando (`Mundo.comando`), que se aplica al comienzo del `paso()` siguiente: dentro de una misma vuelta de la IA, el trabajador sigue con su orden vieja. Si recibe dos órdenes en esa vuelta, gana la última. Por eso `_constructor` no toma a los `ocupados` (§9, obras abandonadas). Lo vigila `test_ia_retoma_la_obra_que_su_trabajador_dejo_a_medio_levantar`.
 
 ---
 
@@ -1264,8 +1320,7 @@ Ordenadas por valor estimado. Cada una indica dónde atacar.
    - Mejor uso de la ambulancia y de los hospitales de sangre en `_cuidar_veteranos`, que hoy mira solo el `hospital_campana`.
    - Retirada táctica para conservar veteranos.
    - Escoltar las carretas de agua (hoy van solas tras el frente), buscar la sombra y la cobertura al detenerse y adelantar un observador (espía o baqueano) a menos de 6 casillas de los blancos de la artillería.
-   - La IA no retoma una obra abandonada (su trabajador murió o se fue): no usa el comando `reparar`, y la obra a medio levantar ocupa para siempre su cupo de `obras`. A Fácil, que hace una por vez, le frena todo el plan, también la reconstrucción del molino (§9, medición de Fácil).
-   - Las barracas esperan el agua de la tropa que la pide (la cantinera, el zapador) aunque sobre el dinero: sin agua se quedan paradas. Formar un infante en su lugar cuando el agua no alcanza evitaría la caja llena.
+   - **Desembarcos por partes** (`_operacion_naval`). En cuanto el ejército llega al `umbral` (20 en Normal), la IA embarca todo lo que cabe en sus transportes y lo lanza contra la base enemiga. Si cae al desembarcar, repite con cada umbral nuevo, y el enemigo desembarca después en una isla casi sin defensa. Antes lo tapaba la economía (en Normal, semilla 1885, el muelle de Perú tuvo un solo transporte hasta el minuto 13). Desde que la IA retoma sus obras y las barracas no esperan el agua, en Islas de Chincha la IA de Perú pierde el ejército en algunas semillas (Normal, 1885: 29 edificios; §9, medición de las obras abandonadas). Ideas: desembarcar solo con superioridad, llevar la segunda oleada antes de que caiga la primera, elegir una playa lejos de la defensa. Mida en Islas de Chincha con la misma IA en los dos puestos y con la nueva contra la de antes.
    - Fácil levanta el parque recién hacia el minuto 12, porque abre como antes y después hace una obra por vez (`obras`: 1): contra Normal casi nunca llega a tiempo. Adelantarlo (dos obras a la vez, o el segundo molino después del parque) lo haría más fuerte.
    - Artillería: elegir la pieza según el rival (más ametralladoras contra masas de infantería o caballería, más cañones contra obras), escoltar las piezas que quedan solas y reunir la batería antes de lanzar la oleada (hoy las piezas, más lentas, llegan tarde al primer choque).
 4. **Rendimiento**

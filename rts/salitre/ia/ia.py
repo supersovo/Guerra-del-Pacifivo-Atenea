@@ -3,7 +3,8 @@
 Juega con las mismas reglas que una persona: solo actúa mediante comandos
 (los mismos que envía el cliente), que el mundo valida. Lleva la economía
 (trabajadores, molinos, depósitos y expansiones, guardando el dinero de cada
-obra encargada hasta que empieza), sigue un orden de construcción por niveles
+obra encargada hasta que empieza y retomando las que quedaron a medio levantar
+sin nadie), sigue un orden de construcción por niveles
 tecnológicos, forma un ejército mixto con su batería de artillería (que marcha
 detrás de la infantería, cada pieza según su alcance), investiga,
 defiende su base, ataca por oleadas cada vez mayores, usa las habilidades de
@@ -115,6 +116,7 @@ class IA:
         self.gasto = [0, 0]
         self.vetados = set()
         self.pedidos = {}
+        self.ocupados = set()           # trabajadores que ya recibieron una obra en esta vuelta
         self.explorador = None
         self.region_base = None
         self._preparado = False
@@ -127,6 +129,7 @@ class IA:
         if (m.tick + self.p * 3) % self.dif["periodo"]:
             return
         self._cache_lugar = {}
+        self.ocupados = set()
         self._censo()
         if not self.cgs and not self.trabajadores:
             return
@@ -136,6 +139,7 @@ class IA:
         self._revisar_pedidos()
         self._trabajadores_ociosos()
         self._entrenar_trabajadores()
+        self._retomar_obras()
         self._suministro()
         self._construcciones()
         self._produccion()
@@ -307,6 +311,30 @@ class IA:
                 if actuales >= objetivo:
                     return
 
+    def _retomar_obras(self):
+        """Manda a terminar, con el comando reparar, cada obra propia a medio levantar que nadie levanta
+        (su trabajador murió o se fue), antes de pedir obras nuevas: si no, la obra abandonada ocupaba
+        para siempre su cupo de obras, y a Fácil, que hace una por vez, le frenaba todo el plan. Seguirla
+        no cuesta nada: se pagó al empezarla. Con el enemigo armado a la vista junto a la obra, espera a
+        que se vaya: el trabajador caería también."""
+        if not self.obras:
+            return
+        m = self.m
+        levantadas = {u.orden.obj for u in self.unidades
+                      if u.orden is not None and u.orden.tipo in (CONSTRUIR, REPARAR) and u.orden.obj}
+        for b in self.obras:
+            # el hospital de sangre lo monta su ambulancia: un trabajador no lo puede levantar
+            if b.id in levantadas or b.tipo.desmonta_en:
+                continue
+            if any(e.tipo.arma is not None and not (e.oculta and not m.detectado(self.p, e))
+                   for e in self._enemigos_cerca(b, 10 * TILE)):
+                continue
+            u = self._constructor(b.x, b.y)
+            if u is None:
+                return
+            self.cmd(c="reparar", u=[u.id], t=b.id)
+            self.ocupados.add(u.id)
+
     def _suministro(self):
         j = self.j
         if j.pob_max >= self.m.cat.poblacion_maxima:
@@ -381,10 +409,13 @@ class IA:
         return total
 
     def _constructor(self, x, y):
+        """El trabajador libre más cercano a (x, y). No toma a los que ya recibieron una obra en esta
+        vuelta: su orden llega al mundo en el próximo tick, y una segunda la pisaría (un reparar sobre
+        la orden de una obra pedida haría que _revisar_pedidos vetara un buen lugar)."""
         mejor = None
         mejor_k = None
         for u in self.trabajadores:
-            if u.dentro:
+            if u.dentro or u.id in self.ocupados:
                 continue
             o = u.orden
             if o is not None and o.tipo in (CONSTRUIR, REPARAR):
@@ -412,6 +443,7 @@ class IA:
         self._gastar(j.stats[tid].costo)
         self._cache_lugar = {}
         self.pedidos[u.id] = (tid, tx, ty, self.m.tick)
+        self.ocupados.add(u.id)
         return True
 
     def _revisar_pedidos(self):
@@ -569,6 +601,7 @@ class IA:
             self.cmd(c="construir", u=[u.id], e="cuartel_general", tx=mejor[0], ty=mejor[1])
             self._gastar(self.j.stats["cuartel_general"].costo)
             self.pedidos[u.id] = ("cuartel_general", mejor[0], mejor[1], m.tick)
+            self.ocupados.add(u.id)
             self.explorador = None
             return True
         return False
@@ -643,7 +676,9 @@ class IA:
                 continue
             ut = self.m.cat.unidades[tid]
             costo = j.stats[tid].costo
-            reserva = (costo[0] + self.reserva[0], costo[1] + self.reserva[1])
+            # lo que no gasta agua (el infante, el montonero) no espera el agua de la reserva: le basta
+            # el dinero que sobra después de ella
+            reserva = (costo[0] + self.reserva[0], costo[1] + self.reserva[1] if costo[1] else 0)
             if not j.requisitos(ut) or not self._puedo(reserva):
                 continue
             if j.pob_usada + ut.poblacion > j.pob_max:
@@ -699,6 +734,16 @@ class IA:
         return True
 
     def _eleccion_barracas(self, inf):
+        """La tropa que toca formar en las barracas. Si pide un agua que no hay (descontada la que se
+        guarda en la reserva), un infante: si no, las barracas esperaban paradas el agua de la cantinera
+        o del zapador, con el dinero en caja (en Morro de Arica, sin molino, hasta 4 150 $)."""
+        tid = self._tropa_de_barracas(inf)
+        agua = self.j.stats[tid].costo[1]
+        if agua and self.j.agua - self.gasto[1] < agua + self.reserva[1]:
+            return "infante"
+        return tid
+
+    def _tropa_de_barracas(self, inf):
         j = self.j
         fac = j.faccion
         if "cantinera" in fac.unidades and j.tiene("hospital_campana") \
